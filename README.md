@@ -53,8 +53,10 @@ On an MAU-billed Ably account, also set `mau_account` (see [Configure advanced f
 - **Laravel 11 and later** (the default skeleton has neither file): run `php artisan config:publish broadcasting`, create `routes/channels.php`, and add `channels: __DIR__.'/../routes/channels.php',` to `->withRouting(...)` in `bootstrap/app.php`. A minimal `routes/channels.php`:
     ```php
     <?php
+    use App\Models\Order;
+    use App\Models\User;
     use Illuminate\Support\Facades\Broadcast;
-    Broadcast::channel('orders.{id}', fn ($user, $id) => (int) $user->id === (int) $id);
+    Broadcast::channel('orders.{orderId}', fn (User $user, int $orderId) => $user->id === Order::findOrNew($orderId)->user_id);
     ```
     If you used `php artisan install:broadcasting`, see [UPDATING.md](UPDATING.md#laravel-built-in-ably-driver) first.
 - **Laravel 10 and older:** uncomment/set **BroadcastServiceProvider** in `config/app.php`.

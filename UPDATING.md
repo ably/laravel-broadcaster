@@ -20,7 +20,7 @@ Laravel uses its own built-in `ably` driver instead, which does not work with `@
 
 ### How to check
 
-Run `php artisan tinker` and then:
+Run `php artisan tinker` and then (the argument is the name of your broadcasting connection that uses the `ably` driver; `'ably'` only if that is what you named it):
 
 ```php
 get_class(Broadcast::connection('ably'));
@@ -29,9 +29,11 @@ get_class(Broadcast::connection('ably'));
 
 If it returns anything else, make sure the package is not in `dont-discover`, then run `php artisan package:discover`.
 
+If the package is discovered and the check still fails, something resolves the broadcaster before this package boots. The broadcast manager caches resolved drivers for the lifetime of the process and `extend()` does not clear that cache, so defer that code until after boot, then restart PHP-FPM, queue workers, Horizon and Octane and run the check again.
+
 ### `install:broadcasting` on Laravel 11 and later
 
-`php artisan install:broadcasting` publishes the config, creates `routes/channels.php` and registers it in `withRouting` too, but it also writes a Pusher or Reverb client to `resources/js/echo.js` and installs `laravel-echo` and `pusher-js`. If you ran it, replace `resources/js/echo.js` with the Ably Echo setup (see [Using Laravel Echo on client-side](README.md#using-laravel-echo-on-client-side)), and uninstall `laravel-echo` and `pusher-js` if nothing else uses them. Do **not** use `install:broadcasting --ably` (Laravel 12 and later): it sets up Laravel's built-in Pusher-protocol driver and its client.
+`php artisan install:broadcasting` publishes the config, creates `routes/channels.php` and registers it in `withRouting` too, but it also writes a Pusher or Reverb client to `resources/js/echo.js` and installs `laravel-echo` and `pusher-js`. On Laravel 12 and later the installer also overwrites `BROADCAST_CONNECTION` in `.env`, and on Laravel 11 it may change it too (through the Reverb install it offers), so afterwards set it back to your connection that uses the `ably` driver. If you ran it, replace `resources/js/echo.js` with the Ably Echo setup (see [Using Laravel Echo on client-side](README.md#using-laravel-echo-on-client-side)), and uninstall `laravel-echo` and `pusher-js` if nothing else uses them. Do **not** use `install:broadcasting --ably` (Laravel 12 and later): it sets up Laravel's built-in Pusher-protocol driver and its client.
 
 <a id="10x--110"></a>
 
