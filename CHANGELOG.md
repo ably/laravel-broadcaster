@@ -18,7 +18,7 @@ This is a bug-fix release. There are no config changes and no upgrade steps. Upd
 ### Other changes
 
 - New tests cover these fixes, and check that the `ably` broadcast connection resolves to this package's broadcaster. [\#83](https://github.com/ably/laravel-broadcaster/pull/83)
-- CI now also runs on PHP 8.6. [\#88](https://github.com/ably/laravel-broadcaster/pull/88)
+- CI now also runs on PHP 8.6, on Laravel 13 only. [\#88](https://github.com/ably/laravel-broadcaster/pull/88)
 
 The Echo client, `@ably/laravel-echo` 1.1.2, stops sending the socket id before the connection is up. You do not need to upgrade it for this release: the server now accepts the id that older Echo versions send.
 
