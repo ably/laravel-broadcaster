@@ -11,7 +11,7 @@ _[Ably](https://ably.com) is the platform that powers synchronized digital exper
 
 This implements ably broadcaster as a independent service provider library for [Laravel](https://laravel.com/) using the [Ably Pub/Sub PHP SDK](https://github.com/ably/ably-pubsub-php) (`ably/pubsub-server`). This library works with the [ably-js](https://github.com/ably/ably-js) based [ably-laravel-echo](https://github.com/ably-forks/laravel-echo) client framework with enhanced features. This project is the successor to the [pusher-client based ably broadcaster](https://laravel.com/docs/9.x/broadcasting#client-ably).
 
-> **Version 2 requires `@ably/laravel-echo` v2.** Upgrade `ably/laravel-broadcaster` and `@ably/laravel-echo` together: only broadcaster 2.x with Echo 2.x is supported, and mixed versions (broadcaster 2.x with Echo 1.x, or broadcaster 1.x with Echo 2.x) are not. Composer cannot check an npm package, so this is on you. Upgrading? See [UPDATING.md](UPDATING.md#upgrading-to-20).
+> Requires `@ably/laravel-echo` 2.x (use Echo 1.x with broadcaster 1.x).
 
 ## Features
 - Native ably-js support.
@@ -112,8 +112,6 @@ Finally, you are ready to install and configure [Ably Laravel Echo](https://gith
 ```
 npm install @ably/laravel-echo@^2
 ```
-This version of the broadcaster needs `@ably/laravel-echo` 2.x; Echo 1.x is not supported with it. See [UPDATING.md](UPDATING.md#upgrading-to-20).
-
 Once Echo is installed, you are ready to create a fresh Echo instance in your applications JavaScript. A great place to do this is at the bottom of the `resources/js/bootstrap.js` file that is included with the Laravel framework. By default, an example Echo configuration is already included in this file; however, the default configuration in the `bootstrap.js` file is intended for Pusher. You may copy the configuration below to transition your configuration to Ably.
 
 ```js

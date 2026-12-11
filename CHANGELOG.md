@@ -6,11 +6,11 @@
 
 **Every guest gets a client id, with no flag. Requires `@ably/laravel-echo` v2.**
 
-2.0 makes guest client ids the default for every app, with no option to turn them off. On Ably accounts billed by monthly active users (MAU), guests now connect without any configuration. 2.0 is released and tested together with `@ably/laravel-echo` v2, and only that pairing is supported. Upgrade both in the same release. See [Upgrading to 2.0](UPDATING.md#upgrading-to-20).
+2.0 makes guest client ids the default for every app, with no option to turn them off. On Ably accounts billed by monthly active users (MAU), guests now connect without any configuration. 2.0 works only with `@ably/laravel-echo` v2, so upgrade both in the same release. See [Upgrading to 2.0](UPDATING.md#upgrading-to-20).
 
 ### Breaking changes
 
-- **Requires `@ably/laravel-echo` v2.** Mixed versions are not supported. Composer cannot enforce an npm version, so check your `package.json`.
+- **Requires `@ably/laravel-echo` v2.** Mixed versions are not supported.
 - **Guests always get a client id.** It has the form `<prefix><random>.<tag>`, is stable per session and is fresh after the logout of a user with a broadcast identifier. A signed-in user whose broadcast identifier is `null` gets a guest id too. Code that relied on a `null` guest client id must be checked, for example `broadcast(...)->toOthers()` messages from guests now carry the guest's client id.
 - **`mau_account` / `ABLY_MAU_ACCOUNT` is removed.** A leftover value in `config/broadcasting.php` is ignored: there is no error and no warning.
 

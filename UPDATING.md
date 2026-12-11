@@ -6,7 +6,7 @@
 
 Version 2.0 always gives unauthenticated users (guests) a clientId, with no option to turn this off, and requires `@ably/laravel-echo` v2.
 
-**Upgrade `ably/laravel-broadcaster` and `@ably/laravel-echo` together.** Only broadcaster 2.x with Echo 2.x is supported. Mixed versions (broadcaster 2.x with Echo 1.x, or broadcaster 1.x with Echo 2.x) are not supported. For example, with Echo 1.0.x an in-page (SPA) login fails until the page is reloaded, and other open tabs fail with a clientId mismatch (40102) at their next token renewal. Composer cannot check an npm package, so make sure both are deployed in the same release.
+**Upgrade `ably/laravel-broadcaster` and `@ably/laravel-echo` together.** Only broadcaster 2.x with Echo 2.x is supported; mixed versions are not. For example, with Echo 1.0.x an in-page (SPA) login fails until the page is reloaded, and other open tabs fail with a clientId mismatch (40102) at their next token renewal.
 
 <a id="11--20"></a>
 
@@ -106,7 +106,7 @@ This example needs a session on the auth route.
 
 ### Staying on 1.x
 
-- Composer keeps apps on `^1.1` on 1.x. 1.x gets patch releases from the `1.x` branch.
+- Composer keeps apps on `^1.1` on 1.x. 1.x patch releases and docs live on the [`1.x` branch](https://github.com/ably/laravel-broadcaster/tree/1.x).
 - 1.x keeps the `ABLY_MAU_ACCOUNT` option, see [MAU-billed Ably accounts](#mau-billed-ably-accounts). Pair it with `@ably/laravel-echo` 1.1.x.
 
 <a id="laravel-built-in-ably-driver"></a>
@@ -160,7 +160,7 @@ This package replaces the server broadcaster, including both built-in Ably broad
 
 - **Deploy the server and the client together.** An old Pusher-protocol bundle cannot authorize private and presence channels against this broadcaster, and `->toOthers()` fails with a `BroadcastException` for it. Restart queue workers, Horizon and Octane.
 - **`install:broadcasting`** writes `resources/js/echo.js` and installs `laravel-echo` and `pusher-js` (unless `--without-node`). If you run it, replace both as in the client steps. Laravel 12 and later always write `BROADCAST_CONNECTION=<driver>`, and `--ably` also adds `ABLY_PUBLIC_KEY` and `VITE_ABLY_PUBLIC_KEY`. On Laravel 11, its Reverb offer can change `BROADCAST_CONNECTION`.
-- **If discovery fails** (for example, the package is in `extra.laravel.dont-discover`, or `bootstrap/cache/packages.php` is stale after `composer install --no-scripts`), Laravel falls back to its built-in driver. On Laravel 13.41 and later this is silent. Remove the package from `dont-discover` (or register the provider yourself: `bootstrap/providers.php` on Laravel 11+, `config/app.php` `providers` before), run `php artisan package:discover`, then repeat the tinker check. To keep any other provider from resolving the broadcaster before this package has booted, define your channels (`Broadcast::channel()`) in `routes/channels.php` or in your app's own service providers, not in another package's provider.
+- **If discovery fails** (for example, the package is in `extra.laravel.dont-discover`, or `bootstrap/cache/packages.php` is stale after `composer install --no-scripts`), Laravel falls back to its built-in driver. On Laravel 13.41 and later this is silent. Remove the package from `dont-discover` (or register the provider yourself: `bootstrap/providers.php` on Laravel 11+, `config/app.php` `providers` before), run `php artisan package:discover`, then repeat the tinker check.
 
 <a id="10x--110"></a>
 
@@ -317,7 +317,7 @@ From 1.1 the broadcaster calls `main.realtime.ably.net` and falls back to `main.
 
 ### 2.0
 
-2.0 has been released: it always issues guest client IDs, removes `ABLY_MAU_ACCOUNT`, and requires `@ably/laravel-echo` v2. See [Upgrading to 2.0](#upgrading-to-20).
+2.0 always issues guest client IDs, removes `ABLY_MAU_ACCOUNT`, and requires `@ably/laravel-echo` v2. See [Upgrading to 2.0](#upgrading-to-20).
 
 ### Staying on 1.0.x
 
