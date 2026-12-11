@@ -2,7 +2,7 @@
 
 ## [v2.0.0](https://github.com/ably/laravel-broadcaster/tree/v2.0.0)
 
-[Full Changelog](https://github.com/ably/laravel-broadcaster/compare/v1.1.1...v2.0.0) <!-- TODO(G2): rebase onto main once the v1.1.1 entry is there; keep the compare from v1.1.1 -->
+[Full Changelog](https://github.com/ably/laravel-broadcaster/compare/v1.1.1...v2.0.0)
 
 **Every guest gets a client id, with no flag. Requires `@ably/laravel-echo` v2.**
 
@@ -19,7 +19,29 @@
 - `guest_id_prefix` / `ABLY_GUEST_ID_PREFIX` (default `guest:`) now always applies.
 - `AblyBroadcaster::resolveGuestClientIdUsing()` lets an app supply its own guest client id. It is called for every guest auth request, never for a signed-in user with a broadcast identifier, and its id replaces the built-in one (no prefix, no tag). It must be stable across calls and namespaced so it cannot equal a real user id. The hook was added in 1.1.0 (only active when guest client ids were turned on) but was not listed in its changelog. See [Guest client ids](UPDATING.md#guest-client-ids).
 - Includes every fix released in 1.1.1.
-- Docs: UPDATING has the 2.0 upgrade steps, a Guest client ids section (the id format, the prefix and your own resolver), and how this package differs from Laravel's built-in `ably` driver.
+- Docs: UPDATING has the 2.0 upgrade steps, a Guest client ids section (the id format, the prefix and your own resolver).
+
+## [v1.1.1](https://github.com/ably/laravel-broadcaster/tree/v1.1.1)
+
+[Full Changelog](https://github.com/ably/laravel-broadcaster/compare/v1.1.0...v1.1.1)
+
+**Bad auth input now gets a clean 403, and `toOthers()` no longer fails on the socket id that older Echo versions send before they connect.**
+
+This is a bug-fix release. There are no config changes and no upgrade steps. Update with `composer update ably/laravel-broadcaster`.
+
+### Fixes
+
+- **A non-string channel name is denied with 403.** A request to `/broadcasting/auth` such as `channel_name[]=x` used to end in an HTTP 500 (a `TypeError`). It now gets a 403 like any other denied request. [\#83](https://github.com/ably/laravel-broadcaster/pull/83)
+- **`toOthers()` works with the socket id that Echo sends before its connection is up.** `@ably/laravel-echo` 1.0.6 to 1.1.1 can send a socket id that has a `clientId` but no `connectionKey` until the connection is established. `->toOthers()` then failed with `BroadcastException: Ably error: ConnectionKey is not set` (a 500 with sync broadcasting, a failed job with queued broadcasting). The server now treats that id like a missing `X-Socket-ID` header: nothing is excluded and the event goes to everyone. A socket id that is malformed in any other way still fails. [\#83](https://github.com/ably/laravel-broadcaster/pull/83)
+- **A malformed socket id now fails with Ably error code 40000 (status 400).** Before, the error had no code, which logged a PHP 8.1+ deprecation for each such id. The `BroadcastException` message is unchanged. [\#83](https://github.com/ably/laravel-broadcaster/pull/83)
+- **The channel prefix checks are safe for a missing channel name.** `isPrivateChannel()` and `isPresenceChannel()` return `false` for a value that is not a string. On Laravel 8 to 10 with PHP 8.1+, every token renewal (which has no channel name) logged a deprecation. [\#83](https://github.com/ably/laravel-broadcaster/pull/83)
+
+### Other changes
+
+- New tests cover these fixes, and check that the `ably` broadcast connection resolves to this package's broadcaster. [\#83](https://github.com/ably/laravel-broadcaster/pull/83)
+- CI now also runs on PHP 8.6, on Laravel 13 only. [\#88](https://github.com/ably/laravel-broadcaster/pull/88)
+
+The Echo client, `@ably/laravel-echo` 1.1.2, stops sending the socket id before the connection is up. You do not need to upgrade it for this release: the server now accepts the id that older Echo versions send.
 
 ## [v1.1.0](https://github.com/ably/laravel-broadcaster/tree/v1.1.0)
 

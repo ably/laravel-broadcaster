@@ -1254,6 +1254,27 @@ class AblyBroadcasterTest extends TestCase
         self::assertCount(2, $broadcaster->payloads);
     }
 
+    public function testSocketIdWithNullConnectionKeyIsTreatedAsUnconnected()
+    {
+        $ably = (new AblyFactory())->make([
+            'key' => 'abcd:efgh',
+            'httpClass' => 'Ably\LaravelBroadcaster\Tests\HttpMock',
+        ]);
+        $broadcaster = m::mock(AblyBroadcasterExposed::class, [$ably, []])->makePartial();
+
+        // A null connectionKey is equivalent to a missing one: ably-js leaves connection.key
+        // undefined before the connection is up, and JSON drops undefined values.
+        $withNullKey = Utils::base64urlEncode('{"clientId":"user-1","connectionKey":null}');
+        $withoutKey = Utils::base64urlEncode('{"clientId":"user-1"}');
+
+        foreach ([$withNullKey, $withoutKey] as $socketId) {
+            $broadcaster->broadcast(['channel1'], 'testEvent', ['foo' => 'bar', 'socket' => $socketId]);
+        }
+
+        self::assertCount(2, $broadcaster->payloads);
+        self::assertSame([null, null], $broadcaster->socketIdObjects);
+    }
+
     public function testBuildMessageBasedOnSocketIdObject()
     {
         $broadcaster = m::mock(AblyBroadcasterExposed::class, [$this->ably, []])->makePartial();
