@@ -17,7 +17,7 @@ This implements ably broadcaster as a independent service provider library for [
 - Update channel permissions for each user.
 - Update token expiry.
 - Disable public channels.
-- Works with Laravel's broadcasting API and your existing channel authorization callbacks. The client must be [`@ably/laravel-echo`](https://github.com/ably-forks/laravel-echo), not a Pusher-protocol client. See the [migrating section](#migrating-from-pusherpusher-compatible-broadcasters).
+- Fully compatible with Pusher and Reverb at the Laravel API level, see the [migrating section](#migrating-from-pusherpusher-compatible-broadcasters). After migration the client must be [`@ably/laravel-echo`](https://github.com/ably-forks/laravel-echo), not a Pusher-protocol client.
 
 ## Bug Fixes
 - Fixes [broadcasting events to others](https://faqs.ably.com/why-isnt-the-broadcast-only-to-others-functionality-working-in-laravel-with-the-ably-broadcaster).
@@ -49,8 +49,8 @@ ABLY_KEY=ROOT_API_KEY_COPIED_FROM_ABLY_WEB_DASHBOARD
 
 On an MAU-billed Ably account, also set `mau_account` (see [Configure advanced features](#configure-advanced-features) / [UPDATING.md](UPDATING.md#mau-billed-ably-accounts)).
 
-2. Make sure `config/broadcasting.php` exists with an `ably` connection, and that `routes/channels.php` is loaded.
-- **Laravel 11 and later** (the default skeleton has neither file): run `php artisan config:publish broadcasting`, create `routes/channels.php`, and add `channels: __DIR__.'/../routes/channels.php',` to `->withRouting(...)` in `bootstrap/app.php`. A minimal `routes/channels.php`:
+2. Make sure `routes/channels.php` is loaded.
+- **Laravel 11 and later:** create `routes/channels.php` and add `channels: __DIR__.'/../routes/channels.php',` to `->withRouting(...)` in `bootstrap/app.php`; the file must exist, or `/broadcasting/auth` is not registered. A minimal `routes/channels.php`:
     ```php
     <?php
     use App\Models\Order;
@@ -58,7 +58,7 @@ On an MAU-billed Ably account, also set `mau_account` (see [Configure advanced f
     use Illuminate\Support\Facades\Broadcast;
     Broadcast::channel('orders.{orderId}', fn (User $user, int $orderId) => $user->id === Order::findOrNew($orderId)->user_id);
     ```
-    If you used `php artisan install:broadcasting`, see [UPDATING.md](UPDATING.md#laravel-built-in-ably-driver) first.
+    `php artisan config:publish broadcasting` is optional (Laravel loads its own config with the `ably` connection), only needed to add this package's options. The skeleton default is `BROADCAST_CONNECTION=log`, so set `ably` as in step 1. `php artisan install:broadcasting` is an alternative, but it also writes a Pusher-style client, see [UPDATING.md](UPDATING.md#laravel-built-in-ably-driver).
 - **Laravel 10 and older:** uncomment/set **BroadcastServiceProvider** in `config/app.php`.
 <pre>
         App\Providers\AuthServiceProvider::class,
@@ -66,7 +66,7 @@ On an MAU-billed Ably account, also set `mau_account` (see [Configure advanced f
         App\Providers\EventServiceProvider::class,
 </pre>
 
-3. If your `config/broadcasting.php` has no `ably` connection (for example, an app created from an older skeleton), add it to the `connections` array
+3. Laravel 8 to 10 only: if your `config/broadcasting.php` has no `ably` connection (apps created from a laravel/laravel skeleton before v8.4.3, or upgraded from Laravel 6 or 7), add it to the `connections` array. Laravel 11 and later never needs this.
 ```php
         'ably' => [
             'driver' => 'ably',
@@ -198,7 +198,7 @@ npm run dev
 
 <a name="migrate-pusher-to-ably"></a>
 ## Migrating from pusher/pusher-compatible broadcasters
-The Ably Laravel broadcaster works with Laravel's broadcasting API, so you keep your channel authorization callbacks when you migrate from other broadcasters, such as [Pusher](https://laravel.com/docs/9.x/broadcasting#pusher-channels), [Ably with the Pusher adapter](https://laravel.com/docs/9.x/broadcasting#ably), and all [Pusher compatible open source broadcasters](https://laravel.com/docs/9.x/broadcasting#open-source-alternatives). Switch the client to `@ably/laravel-echo` (see the [note on the built-in `ably` driver](#built-in-ably-driver)), then follow the steps below.
+The Ably Laravel broadcaster works with Laravel's broadcasting API, so you keep your channel authorization callbacks when you migrate from other broadcasters, such as [Pusher](https://laravel.com/docs/9.x/broadcasting#pusher-channels), [Ably with the Pusher adapter](https://laravel.com/docs/9.x/broadcasting#ably), and all [Pusher compatible open source broadcasters](https://laravel.com/docs/9.x/broadcasting#open-source-alternatives). Switch the client to `@ably/laravel-echo` (see [UPDATING.md](UPDATING.md#laravel-built-in-ably-driver)), then follow the steps below.
 
 **1. Leaving a channel**
 
