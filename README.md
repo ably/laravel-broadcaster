@@ -67,7 +67,7 @@ php artisan config:publish broadcasting
 php artisan install:broadcasting
 ```
 
-It also writes a Pusher-style client (`resources/js/echo.js`, `laravel-echo` and `pusher-js`). Installing `ably/laravel-broadcaster` overrides Laravel's built-in `ably` driver on the server, so you only need to replace the `pusher` client with `@ably/laravel-echo`, see [Using Laravel Echo on client-side](#using-laravel-echo-on-client-side).
+It also writes a Pusher-style client (`resources/js/echo.js`, `laravel-echo` and `pusher-js`). Installing `ably/laravel-broadcaster` overrides Laravel's built-in `ably` driver on the server, so you only need to replace the `pusher` client in `resources/js/echo.js` with `@ably/laravel-echo`, see [Using Laravel Echo on client-side](#using-laravel-echo-on-client-side).
 
 **Option B: register it by hand.** Create `routes/channels.php`, then add this line to `->withRouting(...)` in `bootstrap/app.php`. The route is only registered if the file exists.
 

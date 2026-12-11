@@ -51,7 +51,7 @@ This package replaces the server broadcaster, including both built-in Ably broad
 
 - **Deploy the server and the client together.** An old Pusher-protocol bundle cannot authorize private and presence channels against this broadcaster, and `->toOthers()` fails with a `BroadcastException` for it. Restart queue workers, Horizon and Octane.
 - **`install:broadcasting`** writes `resources/js/echo.js` and installs `laravel-echo` and `pusher-js` (unless `--without-node`). If you run it, replace both as in the client steps. Laravel 12 and later always write `BROADCAST_CONNECTION=<driver>`, and `--ably` also adds `ABLY_PUBLIC_KEY` and `VITE_ABLY_PUBLIC_KEY`. On Laravel 11, its Reverb offer can change `BROADCAST_CONNECTION`.
-- **If discovery fails** (for example, the package is in `extra.laravel.dont-discover`, or `bootstrap/cache/packages.php` is stale after `composer install --no-scripts`), Laravel falls back to its built-in driver. On Laravel 13.41 and later this is silent. Run `php artisan package:discover`, then repeat the tinker check.
+- **If discovery fails** (for example, the package is in `extra.laravel.dont-discover`, or `bootstrap/cache/packages.php` is stale after `composer install --no-scripts`), Laravel falls back to its built-in driver. On Laravel 13.41 and later this is silent. Remove the package from `dont-discover` (or register the provider yourself: `bootstrap/providers.php` on Laravel 11+, `config/app.php` `providers` before), run `php artisan package:discover`, then repeat the tinker check.
 
 <a id="10x--110"></a>
 
