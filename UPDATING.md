@@ -1,10 +1,109 @@
 # Upgrade / Migration Guide
 
+<a id="upgrading-to-20"></a>
+
+## Upgrading to 2.0
+
+Version 2.0 always gives unauthenticated users (guests) a clientId, with no option to turn this off, and requires `@ably/laravel-echo` v2.
+
+**Upgrade `ably/laravel-broadcaster` and `@ably/laravel-echo` together.** Only broadcaster 2.x with Echo 2.x is supported; mixed versions are not. For example, with Echo 1.0.x an in-page (SPA) login fails until the page is reloaded, and other open tabs fail with a clientId mismatch (40102) at their next token renewal.
+
+<a id="11--20"></a><a id="10x--20"></a><a id="from-11-to-20"></a><a id="from-10x-to-20"></a>
+
+**On 1.0.x?** Do [1.0.x → 1.1](#10x--110) first, then the steps below:
+
+- Start with its step 1: allow the new Ably hosts ([Network requirements](#network-requirements)), or publishing fails after the deploy.
+- Skip its `ABLY_MAU_ACCOUNT` / `mau_account` parts. Steps 2 and 5 below replace its `composer update`, `npm install` and restart steps.
+- Do the rest: `ABLY_KEY`, `useTokenAuth`, `environment`/`restHost`, renamed `Ably\…` classes and the behaviour changes. Its requirements (PHP 8.1 or later, Laravel 8 or later) also apply to 2.0.
+
+1. **Prerequisites:** installing and building the client needs Node.js 22 or later and a bundler that understands ES2022 syntax (for example webpack 5 or Vite).
+2. **Packages:** run `composer require ably/laravel-broadcaster:^2.0` (a `^1.1` constraint never installs 2.0) and `npm install @ably/laravel-echo@^2`. For client-side changes, see the [Echo UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#1x--200).
+3. **Config:**
+    - If you set `ABLY_MAU_ACCOUNT` (1.1), remove it from `.env` and remove the `'mau_account' => …` line from the `ably` connection in `config/broadcasting.php`. If you leave them, they are ignored: there is no error and no warning.
+    - Guests need no configuration. To change the prefix, set `ABLY_GUEST_ID_PREFIX`, which now always applies. From 1.0.x, or if you never set it, first add `'guest_id_prefix' => env('ABLY_GUEST_ID_PREFIX', 'guest:'),` to the `ably` connection (the package ships no config file). See [Guest client ids](#guest-client-ids).
+4. **Check guest-id code:** guests no longer get a `null` clientId, even if you never enabled the 1.1 option. Every guest now gets `<prefix><random>.<tag>`. Check:
+    - code that tests the clientId (or the socket id) of a guest;
+    - messages sent with `broadcast(...)->toOthers()` from a guest's request, which now carry the guest's clientId (the `toOthers` exclusion itself is unchanged);
+    - session contents: on routes with a session, the session now holds `ably_guest_client_id` for every guest (unless you registered a resolver);
+    - a resolver registered with `AblyBroadcaster::resolveGuestClientIdUsing()`, which is now called for **every** guest (in 1.1 only when `ABLY_MAU_ACCOUNT` was on). Its id must be stable across calls and namespaced, see [Guest client ids](#guest-client-ids);
+    - billing: on an Ably account billed by monthly active users (MAU), each guest id counts as one monthly active user (see [Guest client ids](#guest-client-ids)). On accounts billed by peak connections, no effect is expected.
+5. **Deploy and restart:** rebuild your assets, deploy them in the same release as the server, then restart queue workers, Horizon and Octane.
+6. **Verify:** open the site logged out. The Ably connection should succeed with a guest clientId. If it fails, see [Things to know in 2.0](#things-to-know-in-20) (40161 and the built-in driver).
+
+<a id="guest-client-ids"></a>
+
+### Guest client ids
+
+Every visitor who is not logged in (a guest) gets a clientId. There is nothing to configure, also on Ably accounts billed by monthly active users (MAU).
+
+- The id has the form `<prefix><random>.<tag>`, for example `guest:AAAAAAAAAAAAAAAAAAAAAA.Frvly-6FIwOMDXRwx1ErFw`. `<random>` is 22 characters, the base64url encoding of 16 random bytes. `<tag>` is a 22-character HMAC of `<random>` made with your API key secret, and the broadcaster recognises its own ids by it.
+- On routes with a session, the id is stable for the session: the broadcaster keeps it in the session as `ably_guest_client_id`. An auth request from a signed-in user with a broadcast identifier drops the stored id, so the next guest after a logout gets a fresh one.
+- A signed-in user whose broadcast identifier (`getAuthIdentifierForBroadcasting()`, or `getAuthIdentifier()`) is `null` gets a clientId exactly like a guest. On routes with a session and no resolver, the user keeps the session's guest id across requests and token renewals.
+- On routes without a session (for example `Broadcast::routes(['middleware' => ['api']])`), nothing is stored: the id is reused from the client's token while that token is valid and its tag is correct. Otherwise a new id is generated.
+- Guests can only use public channels. Private and presence channels still need a signed-in user.
+- On an MAU-billed account, each guest id counts as one monthly active user, and the logout of a user with a broadcast identifier starts a new one.
+
+#### Change the prefix
+
+The prefix defaults to `guest:`. It is cosmetic and not reserved, so a real user id that starts with it is unaffected. The package ships no config file, so set `ABLY_GUEST_ID_PREFIX` and add the line to the `ably` connection in `config/broadcasting.php`. Re-run `php artisan config:cache` if you cache config.
+
+```dotenv
+ABLY_GUEST_ID_PREFIX=visitor-
+```
+
+```php
+        'ably' => [
+            'driver' => 'ably',
+            'key' => env('ABLY_KEY'),
+            'guest_id_prefix' => env('ABLY_GUEST_ID_PREFIX', 'guest:'),
+        ],
+```
+
+Changing the prefix, or rotating `ABLY_KEY`, gives each guest a new id at its next token request.
+
+#### Use your own guest ids
+
+To use your own guest id scheme, register a resolver, for example in a service provider's `boot()`. Do not put a closure in the config file, because it breaks `php artisan config:cache`.
+
+```php
+\Ably\LaravelBroadcaster\AblyBroadcaster::resolveGuestClientIdUsing(function ($request) {
+    // Server-side state only: a random id stored in the session, one per visitor
+    if (! $request->session()->has('visitor_id')) {
+        $request->session()->put('visitor_id', 'visitor:'.\Illuminate\Support\Str::random(32));
+    }
+
+    return $request->session()->get('visitor_id');
+});
+```
+
+This example needs a session on the auth route.
+
+- **Its id replaces the built-in one entirely.** The resolver receives the request and must return a non-empty id other than `*`. The id is used as-is: `guest_id_prefix` and the tag are not applied, and nothing is stored as `ably_guest_client_id`.
+- **It is called for every guest auth request**, including one from a signed-in user whose broadcast identifier is `null`. It is never called for a user with a broadcast identifier.
+- **Keep the id stable across calls** for the same visitor, because each token renewal re-checks the identity.
+- **Your resolver decides the id after a logout.** The built-in id is dropped from the session when a signed-in user with a broadcast identifier makes an auth request, so the next guest gets a fresh one. A resolver's id gets no such handling, so end or replace it on logout yourself.
+- **Never derive the id from client input** such as cookies, headers or request parameters. A client can set those to any value, including another visitor's id.
+- **Namespace the id** (for example `visitor:`) so it can never equal a real user id such as `5`, and make it **unique per visitor**, because one id is one monthly active user.
+
+### Things to know in 2.0
+
+- **The `ably` driver is this package's.** If its service provider is not registered, or the broadcaster is resolved before it boots, Laravel uses its built-in Pusher-protocol driver instead, silently on Laravel 13.41 and later. See [Laravel's built-in `ably` driver](#laravel-built-in-ably-driver).
+- **`->toOthers()` works as in 1.1.1.** See [Behaviour changes](#behaviour-changes) for how it uses the `X-Socket-ID` header that `@ably/laravel-echo` sends, and when it fails with `BroadcastException`.
+- **MAU-billed accounts.** A connection without a clientId is rejected with 40161. With 2.0 this only happens when the token does not come from this broadcaster. Echo v2 logs this hint, after its prefix `@ably/laravel-echo: the Ably connection failed (40161: …).`:
+  > Your Ably account requires an identified client on every connection (MAU billing), but this connection has no clientId. Use laravel-broadcaster v2, which always issues guest client ids, or make sure your auth endpoint returns a token with a clientId.
+
+<a id="staying-on-1x"></a>
+
+### Staying on 1.x
+
+- Composer keeps apps on `^1.1` on 1.x. 1.x patch releases and docs live on the [`1.x` branch](https://github.com/ably/laravel-broadcaster/tree/1.x).
+- 1.x keeps the `ABLY_MAU_ACCOUNT` option, see [MAU-billed Ably accounts](#mau-billed-ably-accounts). Pair it with `@ably/laravel-echo` 1.1.x.
+
 <a id="laravel-built-in-ably-driver"></a>
 
 ## Migrating from Laravel's built-in `ably` driver, Pusher or Reverb
 
-This applies to every 1.x install, new or upgraded. Laravel also ships its own `ably` broadcast driver. It speaks the Pusher protocol and is used with the stock [laravel-echo](https://github.com/laravel/echo) and [pusher-js](https://github.com/pusher/pusher-js). `php artisan install:broadcasting --ably` (Laravel 12 and later) also sets it up. Once this package is installed, package discovery registers `Ably\LaravelBroadcaster\LaravelAblyBroadcasterServiceProvider`, and every connection in `config/broadcasting.php` with `'driver' => 'ably'` uses this package's broadcaster instead.
+This applies to every install, new or upgraded. Laravel also ships its own `ably` broadcast driver. It speaks the Pusher protocol and is used with the stock [laravel-echo](https://github.com/laravel/echo) and [pusher-js](https://github.com/pusher/pusher-js). `php artisan install:broadcasting --ably` (Laravel 12 and later) also sets it up. Once this package is installed, package discovery registers `Ably\LaravelBroadcaster\LaravelAblyBroadcasterServiceProvider`, and every connection in `config/broadcasting.php` with `'driver' => 'ably'` uses this package's broadcaster instead.
 
 ### How the built-in driver works today
 
@@ -25,7 +124,7 @@ This package replaces the server broadcaster, including both built-in Ably broad
 
 **Client:**
 
-1. `npm uninstall laravel-echo pusher-js`, then `npm install @ably/laravel-echo@^1.1`.
+1. `npm uninstall laravel-echo pusher-js`, then `npm install @ably/laravel-echo@^2`.
 2. Replace the Echo configuration, usually in `resources/js/echo.js` (Laravel 11 and later) or `resources/js/bootstrap.js`. Remove the `pusher-js` import and `window.Pusher`. The "before" below is the built-in `ably` driver; a Pusher or Reverb config looks different, so replace the whole block:
 
     ```js
@@ -56,6 +155,8 @@ This package replaces the server broadcaster, including both built-in Ably broad
 <a id="10x--110"></a>
 
 ## 1.0.x → 1.1
+
+> This section describes the upgrade to 1.1. If you are upgrading to 2.0, start with [Upgrading to 2.0](#upgrading-to-20): the `ABLY_MAU_ACCOUNT` steps below do not apply to 2.0.
 
 Version 1.1 moves from `ably/ably-php` 1.x to [`ably/pubsub-server`](https://github.com/ably/ably-pubsub-php) 2.0, whose clients declare the server side as monthly-active-user (MAU) pricing requires. It is a minor release: the documented `config/broadcasting.php` options keep working unchanged, and every new behaviour is off by default except the fixes listed under [Behaviour changes](#behaviour-changes).
 
@@ -204,9 +305,9 @@ From 1.1 the broadcaster calls `main.realtime.ably.net` and falls back to `main.
 - With `sync_server_time` enabled, the broadcaster requests Ably's server time (`GET /time`) when it is created and its cached value is missing or older than 6 hours (e.g. after a fresh deploy). Apps that use `ably` as the default broadcaster and load `routes/channels.php` create the broadcaster while booting, so blocked egress then fails every request and artisan command, not only auth and broadcasting.
 - Browsers: legacy ably-js 1.x still connects to `realtime.ably.io` / `*.ably-realtime.com`, which DNS now points (CNAME) at the new domains. Allowlists that match on resolved names or addresses need the new domains too.
 
-### Looking ahead: v2
+### 2.0
 
-Planned: laravel-broadcaster v2 (2.0.0) always issues guest client IDs and removes `ABLY_MAU_ACCOUNT` (`mau_account`), which is ignored if left in config. It will work only with `@ably/laravel-echo` v2, so upgrade both together. Until then, keep using `ABLY_MAU_ACCOUNT` as described above. See https://github.com/ably/laravel-broadcaster/issues/75.
+2.0 always issues guest client IDs, removes `ABLY_MAU_ACCOUNT`, and requires `@ably/laravel-echo` v2. See [Upgrading to 2.0](#upgrading-to-20).
 
 ### Staying on 1.0.x
 
