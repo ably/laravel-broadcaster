@@ -5,14 +5,14 @@ This guide is for maintainers. To propose a change, follow [Contributing](README
 ## Release Process
 This library uses [semantic versioning](http://semver.org/). For each release, the following needs to be done:
 
-1. Create a new branch for the release, named like `release/1.1.0` (where `1.1.0` is what you're releasing, being the new version). Critical fixes for 1.0.x go to the `1.0.x` branch.
+1. Create a new branch for the release, named like `release/1.1.0` (where `1.1.0` is what you're releasing, being the new version). Releases from `1.x`, `2.x` and `1.0.x` follow [Maintenance releases](#maintenance-releases-1x-2x-and-10x) instead.
 2. Update the lib version in `src/AblyBroadcaster.php`.
 3. Run [`github_changelog_generator`](https://github.com/github-changelog-generator/github-changelog-generator) to automate the update of the [CHANGELOG.md](CHANGELOG.md). This may require some manual intervention, both in terms of how the command is run and how the change log file is modified. Your mileage may vary:
   - The command you will need to run will look something like this: `github_changelog_generator -u ably -p laravel-broadcaster --since-tag v1.0.6 --output delta.md --token $GITHUB_TOKEN_WITH_REPO_ACCESS`. Generate token [here](https://github.com/settings/tokens/new?description=GitHub%20Changelog%20Generator%20token).
   - Using the command above, `--output delta.md` writes changes made after `--since-tag` to a new file.
   - The contents of that new file (`delta.md`) then need to be manually inserted at the top of the `CHANGELOG.md`, changing the "Unreleased" heading and linking with the current version numbers.
   - Also ensure that the "Full Changelog" link points to the new version tag instead of the `HEAD`.
-  - Once 1.x or 1.0.x releases exist, add `--exclude-tags-regex '^v1\.'` (with a 2.x `--since-tag`), so that 1.x and 1.0.x releases newer by date are not listed. See [Maintenance releases](#maintenance-releases-1x-and-10x).
+  - Once 2.0.0 is out, add `--exclude-tags-regex '^v1\.'` (with a 2.x `--since-tag`), so that 1.x and 1.0.x releases newer by date are not listed. See [Maintenance releases](#maintenance-releases-1x-2x-and-10x).
 4. Commit generated [CHANGELOG.md](./CHANGELOG.md) file.
 5. Make a PR against `main`.
 6. Once the PR is approved, merge it into `main`.
@@ -21,56 +21,66 @@ This library uses [semantic versioning](http://semver.org/). For each release, t
 9. Visit https://packagist.org/packages/ably/laravel-broadcaster, log in to Packagist, and click the "Update" button.
 10. Create the entry on the [Ably Changelog](https://changelog.ably.com/) (via [headwayapp](https://headwayapp.co/))
 
-### Maintenance releases (1.x and 1.0.x)
+### Maintenance releases (1.x, 2.x and 1.0.x)
 
-Use this once 2.0.0 is released from `main` and an older line needs a fix:
-- 1.1.x patches (`v1.1.1`, `v1.1.2`, ...) are released from the `1.x` branch. 1.1.x requires `ably/pubsub-server` ^2.0 and PHP 8.1 or later.
-- 1.0.x critical fixes (`v1.0.9`, ...) are released from the `1.0.x` branch, until about October 2027. 1.0.x requires `ably/ably-php` ^1.1, and supports PHP 7.2 and later and Laravel 6 and later.
+`main` is the default branch and stays the default after 2.0.0. Releases from `main` (2.1 and later, once 2.0.0 is out) follow steps 1 to 10 above. Before 2.0.0, 1.1.x releases come from `1.x`, as described below. The long-lived branches are:
+- `main`: the newest work. It holds 1.x content until 2.0.0 ships, and 2.x content from then on.
+- `1.x`: 1.1.x patches (`v1.1.2`, ...). 1.1.x requires `ably/pubsub-server` ^2.0 and PHP 8.1 or later.
+- `2.x`: the 2.0 work until 2.0.0 ships, then 2.0.x and later 2.y patches.
+- `1.0.x`: 1.0.x critical fixes (`v1.0.9`, ...), until about October 2027. 1.0.x requires `ably/ably-php` ^1.1, and supports PHP 7.2 and later and Laravel 6 and later. It does not exist yet: cut it from `83218af` when a 1.0.x fix is needed, as in [Cut the 1.0.x branch](#cut-the-10x-branch).
 
-Each branch is cut when its line needs its first fix, as in [Cut a maintenance branch](#cut-a-maintenance-branch). Later fixes and releases for that line reuse it.
+`1.x` and `2.x` were cut from `main` right after `v1.1.1`, before the `'*.x'` push trigger in `.github/workflows/check.yml` existed. See [One-time setup](#one-time-setup).
 
-Packagist reads tags from every branch, so a `v1.1.1` tag on `1.x` is a normal release. Composer users on `^1.1` get it, and never 2.0. On Packagist it is listed below 2.0.0, because versions are sorted by number.
+How fixes flow:
+- Until 2.0.0 ships:
+    - A fix for the current code is a PR to `main`, then cherry-picked (`-x`) to `1.x` for the next 1.1.x release.
+    - 2.0 work is a PR to `2.x`.
+    - Merge `main` into `2.x` regularly (a PR with a merge commit, not a squash), so fixes reach 2.0.
+- At 2.0.0: open the release PR against `2.x` and merge it. Then merge `2.x` into `main` with a PR that keeps the merge commit, and tag `v2.0.0` on that merge commit on `main`. From then on `main` carries 2.x. This is the only time `2.x` is merged into `main`.
+- After 2.0.0:
+    - New work and 2.x fixes are a PR to `main`, then cherry-picked (`-x`) to `2.x` for 2.0.x and later 2.y patch releases.
+    - A fix that only affects 1.1.x is a PR straight to `1.x`.
+    - A critical 1.0.x fix is a PR straight to `1.0.x`.
 
-For a release from a maintenance branch, follow the steps in this section instead of steps 1 to 9 above.
+Packagist reads tags from every branch, so a `v1.1.2` tag on `1.x` is a normal release. Composer users on `^1.1` get it, and never 2.0. On Packagist it is listed below 2.0.0, because versions are sorted by number.
 
-Below, `<branch>` is `1.x` or `1.0.x`, `<version>` is the version being released (e.g. `1.1.1`), `<previous-version>` is the last release on that branch (e.g. `1.1.0`), and the git tag is `v<version>` as usual.
+For a release from `1.x`, `2.x` or `1.0.x`, follow the steps in this section instead of steps 1 to 10 above. The one exception is `v2.0.0`: open the release PR against `2.x` as in step 1 below, but tag the merge commit of `2.x` into `main` on `main` (see How fixes flow), and take step 2's tag check from `main`.
+
+Below, `<branch>` is `1.x`, `2.x` or `1.0.x`, `<version>` is the version being released (e.g. `1.1.2`), `<previous-version>` is the last release on that branch (e.g. `1.1.1`), and the git tag is `v<version>` as usual.
 
 #### One-time setup
 
 1. Packagist: the package is not auto-updated today. Ask a repository admin to enable the Packagist GitHub integration (https://packagist.org/about#how-to-update-packages). Until then, click "Update" on https://packagist.org/packages/ably/laravel-broadcaster after every tag, or the new version can take up to a week to appear.
-2. Do not add a `version` field or an `extra.branch-alias` to `composer.json`. Packagist reads versions from tags, and lists a branch named `1.x` as `1.x-dev`.
-3. Optional: ask a repository admin to protect `*.x` branches (pull requests only, required checks).
+2. Do not add a `version` field or an `extra.branch-alias` to `composer.json`. Packagist reads versions from tags, and lists branches named `1.x` and `2.x` as `1.x-dev` and `2.x-dev`.
+3. CI on pushes: a branch keeps the workflow file it was cut from, and `1.x` and `2.x` were cut without the `'*.x'` trigger. Pushes to them run no CI until it is there; pull requests still do. After this change reaches `main`, cherry-pick it to `1.x` with a PR, and get it into `2.x` by merging `main` into `2.x`. Check `on.push.branches` in `.github/workflows/check.yml` on each branch.
+4. Optional: ask a repository admin to protect `*.x` branches (pull requests only, required checks).
 
-#### Cut a maintenance branch
+#### Cut the 1.0.x branch
 
-Do this when a line needs its first fix and `git ls-remote --heads origin <branch>` lists nothing.
+Do this when a 1.0.x fix is needed and `git ls-remote --heads origin 1.0.x` lists nothing.
 
-1. Pick the base. Use the line's last release tag, or a later commit on `main` only if nothing after the tag is work for the next line:
-    - `1.x`: the last commit on `main` before the 2.0 work, so the branch has the `'*.x'` CI trigger. If that is unclear, use the last 1.1.x tag.
-    - `1.0.x`: the last commit on `main` before the 1.1 work. That is `83218af`, the CI hardening merge right after `v1.0.8`. If that is unclear, use the last 1.0.x tag.
-2. Find and check the base:
+1. The base is `83218af`, the last commit on `main` before the 1.1 work: the CI hardening merge right after `v1.0.8`. Check it:
     ```shell
     git fetch origin
-    git log --oneline --first-parent --reverse <last-tag>..origin/main   # <base>: the last commit before the next line's work
-    git diff --stat <last-tag> <base> -- src composer.json                 # must print nothing
+    git diff --stat v1.0.8 83218af -- src composer.json   # must print nothing
     ```
-3. Create the branch:
+2. Create the branch:
     ```shell
-    git switch -c <branch> <base>
-    git push -u origin <branch>
+    git switch -c 1.0.x 83218af
+    git push -u origin 1.0.x
     ```
-4. Fix CI in the branch's first PR. A branch keeps the workflow file it was cut from, so check `.github/workflows/check.yml` on it:
-    - add `'*.x'` to `on.push.branches` if it is missing (it is missing at every tag up to `v1.1.0`, and at `83218af`);
-    - on `1.0.x`, replace the `phplint` job with the one from `v1.1.0` (the old `aglipanci/laravel-pint-action` no longer works);
-    - on `1.0.x`, run the matrix on that PR and drop any legs (for example PHP 7.x, or Laravel 6 or 7) that fail to install on `ubuntu-latest`.
+3. Fix CI in the branch's first PR. `83218af` has the old workflow file, so on `.github/workflows/check.yml`:
+    - add `'*.x'` to `on.push.branches`;
+    - replace the `phplint` job with the one from `v1.1.0` (the old `aglipanci/laravel-pint-action` no longer works);
+    - run the matrix on that PR and drop any legs (for example PHP 7.x, or Laravel 6 or 7) that fail to install on `ubuntu-latest`.
 
     No workflow depends on the repository name or a cloud role, so nothing else changes.
-5. Make the fix and release it, as in [Backport a fix](#backport-a-fix) and [Release a maintenance version](#release-a-maintenance-version).
+4. Make the fix and release it, as in [Backport a fix](#backport-a-fix) and [Release a maintenance version](#release-a-maintenance-version).
 
 #### Backport a fix
 
-1. Fix it on `main` first with a normal PR. Only a bug that exists in the older line alone is fixed directly on a branch from `origin/<branch>`.
-2. If the maintenance branch does not exist yet, [cut it](#cut-a-maintenance-branch).
+1. Follow [How fixes flow](#maintenance-releases-1x-2x-and-10x) above: fix it on `main` first with a normal PR. Only a bug that exists in the older line alone (1.x or 1.0.x after 2.0.0) is fixed directly on a branch from `origin/<branch>`.
+2. If the branch is `1.0.x` and does not exist yet, [cut it](#cut-the-10x-branch).
 3. Cherry-pick it into a PR against the maintenance branch. `-x` adds "(cherry picked from commit ...)" to the commit message.
     ```shell
     git fetch origin
@@ -83,7 +93,7 @@ Do this when a line needs its first fix and `git ls-remote --heads origin <branc
 4. On `1.0.x`, a fix from `main` usually does not cherry-pick cleanly. Port it by hand in the same kind of PR:
     - 1.0.x uses `ably/ably-php` 1.x, whose classes are `Ably\…`, not `Ably\PubSub\…`;
     - 1.0.x supports PHP 7.2, so the port must not use newer syntax.
-5. Backports go from `main` to the maintenance branches only. Never merge or cherry-pick maintenance release commits (version bump, changelog) into `main`.
+5. Backports go from `main` to the maintenance branches only. Never merge or cherry-pick maintenance release commits (version bump, changelog) into `main`. The one exception is the 2.0.0 merge of `2.x` into `main`.
 
 #### Release a maintenance version
 
@@ -98,6 +108,9 @@ Do this when a line needs its first fix and `git ls-remote --heads origin <branc
         # 1.x
         github_changelog_generator -u ably -p laravel-broadcaster --since-tag v<previous-version> --release-branch 1.x \
           --exclude-tags-regex '^v([2-9]|1\.0)\.' --output delta.md --token $GITHUB_TOKEN_WITH_REPO_ACCESS
+        # 2.x
+        github_changelog_generator -u ably -p laravel-broadcaster --since-tag v<previous-version> --release-branch 2.x \
+          --exclude-tags-regex '^v1\.' --output delta.md --token $GITHUB_TOKEN_WITH_REPO_ACCESS
         # 1.0.x
         github_changelog_generator -u ably -p laravel-broadcaster --since-tag v<previous-version> --release-branch 1.0.x \
           --exclude-tags-regex '^v([2-9]|1\.[1-9])\.' --output delta.md --token $GITHUB_TOKEN_WITH_REPO_ACCESS
@@ -128,9 +141,9 @@ Do this when a line needs its first fix and `git ls-remote --heads origin <branc
     git push origin v<version>
     ```
 3. Publish on Packagist: log in and click "Update" on https://packagist.org/packages/ably/laravel-broadcaster. Once the GitHub integration is enabled, the tag push is enough.
-4. Create the GitHub release without taking "Latest" from 2.x. In the web UI, untick "Set as latest release".
+4. Create the GitHub release. If a newer version already exists (any 1.0.x release, any 1.x release once 2.0.0 is out, or a 2.0.x release once a later 2.y is out), do not take "Latest" from this release: in the web UI untick "Set as latest release", and use `--latest=false` below. Otherwise (for example 1.1.2 before 2.0.0 ships) use `--latest=true`.
     ```shell
-    gh release create v<version> -R ably/laravel-broadcaster --verify-tag --latest=false \
+    gh release create v<version> -R ably/laravel-broadcaster --verify-tag --latest=<true|false> \
       --title v<version> --notes-file <notes-file>
     ```
     `<notes-file>` holds the `CHANGELOG.md` entry for `<version>` without its `##` heading. Make relative links such as `UPDATING.md#...` absolute: they don't resolve on the release page.
@@ -139,13 +152,13 @@ Do this when a line needs its first fix and `git ls-remote --heads origin <branc
     ```shell
     curl -s https://repo.packagist.org/p2/ably/laravel-broadcaster.json \
       | python3 -c "import json,sys; vs=[v['version'] for v in json.load(sys.stdin)['packages']['ably/laravel-broadcaster']]; print('published' if 'v<version>' in vs else 'not listed yet')"
-    gh release list -R ably/laravel-broadcaster -L 3   # "Latest" is still the 2.x release
+    gh release list -R ably/laravel-broadcaster -L 3   # "Latest" must be the highest version number (the 2.x release once 2.0.0 is out)
     ```
-6. Optional: copy the changelog entry into `CHANGELOG.md` on `main`, below the 2.x entries.
+6. Optional: for a 1.x or 1.0.x release, copy the changelog entry into `CHANGELOG.md` on `main`, below the 2.x entries.
 
 #### Pitfalls
 
-- Without `--latest=false`, `gh release create` makes the older release "Latest". Without `--verify-tag`, a missing tag is created from `main`.
+- `gh release create` marks the new release "Latest" unless you pass `--latest=false`, so omitting it on an older release moves the badge backwards. Without `--verify-tag`, a missing tag is created from `main`.
 - Never move or re-push a published tag. Packagist keeps the commit it first saw for a stable version. Release the next patch instead.
 - If the new version does not appear on Packagist, click "Update", and check that `composer validate` passes at the tag.
 - Forgetting `LIB_VERSION`: the broadcaster reports it to Ably in its agent header, so the release would report the wrong version.
