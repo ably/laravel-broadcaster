@@ -8,37 +8,27 @@ Version 2.0 always gives unauthenticated users (guests) a clientId, with no opti
 
 **Upgrade `ably/laravel-broadcaster` and `@ably/laravel-echo` together.** Only broadcaster 2.x with Echo 2.x is supported; mixed versions are not. For example, with Echo 1.0.x an in-page (SPA) login fails until the page is reloaded, and other open tabs fail with a clientId mismatch (40102) at their next token renewal.
 
-<a id="11--20"></a>
+<a id="11--20"></a><a id="10x--20"></a><a id="from-11-to-20"></a><a id="from-10x-to-20"></a>
 
-### From 1.1 to 2.0
+**On 1.0.x?** Do [1.0.x → 1.1](#10x--110) first, then the steps below:
 
-1. Client: run `npm install @ably/laravel-echo@^2`, rebuild your assets, and deploy them in the same release as the server. For client-side changes, see the [Echo UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#1x--200). <!-- TODO(G3): verify the anchor once Echo 2.0.0 is on its 2.x branch (heading "## 1.x → 2.0.0", slug `1x--200`) -->
-2. Server: run `composer require ably/laravel-broadcaster:^2.0`. A `^1.1` constraint never installs 2.0.
-3. Remove `ABLY_MAU_ACCOUNT` from `.env` and the `'mau_account' => …` line from the `ably` connection in `config/broadcasting.php`. If you leave them, they are ignored: there is no error and no warning.
-4. **Guests no longer get a `null` clientId**, also where the option of step 3 was off. Every guest now gets `<prefix><random>.<tag>`. Check anything that relied on a `null` guest clientId, for example:
+- Start with its step 1: allow the new Ably hosts ([Network requirements](#network-requirements)), or publishing fails after the deploy.
+- Skip its `ABLY_MAU_ACCOUNT` / `mau_account` parts. Steps 2 and 5 below replace its `composer update`, `npm install` and restart steps.
+- Do the rest: `ABLY_KEY`, `useTokenAuth`, `environment`/`restHost`, renamed `Ably\…` classes and the behaviour changes. Its requirements (PHP 8.1 or later, Laravel 8 or later) also apply to 2.0.
+
+1. **Prerequisites:** installing and building the client needs Node.js 22 or later and a bundler that understands ES2022 syntax (for example webpack 5 or Vite).
+2. **Packages:** run `composer require ably/laravel-broadcaster:^2.0` (a `^1.1` constraint never installs 2.0) and `npm install @ably/laravel-echo@^2`. For client-side changes, see the [Echo UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#1x--200).
+3. **Config:**
+    - If you set `ABLY_MAU_ACCOUNT` (1.1), remove it from `.env` and remove the `'mau_account' => …` line from the `ably` connection in `config/broadcasting.php`. If you leave them, they are ignored: there is no error and no warning.
+    - Guests need no configuration. To change the prefix, set `ABLY_GUEST_ID_PREFIX`, which now always applies. From 1.0.x, or if you never set it, first add `'guest_id_prefix' => env('ABLY_GUEST_ID_PREFIX', 'guest:'),` to the `ably` connection (the package ships no config file). See [Guest client ids](#guest-client-ids).
+4. **Check guest-id code:** guests no longer get a `null` clientId, even if you never enabled the 1.1 option. Every guest now gets `<prefix><random>.<tag>`. Check:
     - code that tests the clientId (or the socket id) of a guest;
     - messages sent with `broadcast(...)->toOthers()` from a guest's request, which now carry the guest's clientId (the `toOthers` exclusion itself is unchanged);
-    - session contents: on routes with a session, the session now holds `ably_guest_client_id` for every guest (unless you registered a resolver with `resolveGuestClientIdUsing()`).
-5. If you set `ABLY_GUEST_ID_PREFIX` (`guest_id_prefix`), keep it. It now always applies.
-6. If you registered `AblyBroadcaster::resolveGuestClientIdUsing()`, it is now called for **every** guest. In 1.1 it was only called when the option of step 3 was on. Its id must be stable across calls and namespaced. See [Guest client ids](#guest-client-ids) below.
-7. Billing:
-    - On an Ably account billed by monthly active users (MAU), each guest id counts as one monthly active user, and a logout starts a fresh id.
-    - On accounts billed by peak connections, no effect is expected. <!-- TODO(T1/T2): replace with Ably's confirmed wording -->
-8. Restart queue workers, Horizon and Octane after you deploy.
-
-<a id="10x--20"></a>
-
-### From 1.0.x to 2.0
-
-1. Before you deploy 2.0, follow the steps in [1.0.x → 1.1](#10x--11) below, because they apply to anyone coming from 1.0.x. The first one is to allow the new Ably hosts in your firewalls and proxies, or publishing fails after the deploy. Exceptions:
-    - install `@ably/laravel-echo@^2` instead of `^1.1`;
-    - skip the `ABLY_MAU_ACCOUNT` / `mau_account` parts (its step 4 and the `mau_account` line in [New config keys](#new-config-keys)): 2.0 has no such option, and guests always get a client id (on MAU-billed accounts too);
-    - its `composer update` and restart steps are covered by step 3.
-
-    Those steps cover `ably/pubsub-server`, the `ABLY_KEY` requirement, `useTokenAuth`, `environment`/`restHost`, renamed `Ably\…` classes and the behaviour changes. Its requirements (PHP 8.1 or later, Laravel 8 or later) also apply to 2.0.
-2. Installing and building the client needs Node.js 22 or later (the `engines` field of Echo and `@ably/pubsub-device`) and a bundler that understands ES2022 syntax (for example webpack 5 or Vite). <!-- TODO(G3): confirm against the Echo v2 docs (Echo PHASE-15) -->
-3. Then do everything in [From 1.1 to 2.0](#from-11-to-20) except step 3, which does not apply to 1.0.x.
-4. Guests now get a clientId with no configuration. On a MAU-billed account nothing else is required. To change the prefix, add `'guest_id_prefix' => env('ABLY_GUEST_ID_PREFIX', 'guest:'),` to the `ably` connection in `config/broadcasting.php`, because the package ships no config file. See [Guest client ids](#guest-client-ids).
+    - session contents: on routes with a session, the session now holds `ably_guest_client_id` for every guest (unless you registered a resolver);
+    - a resolver registered with `AblyBroadcaster::resolveGuestClientIdUsing()`, which is now called for **every** guest (in 1.1 only when `ABLY_MAU_ACCOUNT` was on). Its id must be stable across calls and namespaced, see [Guest client ids](#guest-client-ids);
+    - billing: on an Ably account billed by monthly active users (MAU), each guest id counts as one monthly active user (see [Guest client ids](#guest-client-ids)). On accounts billed by peak connections, no effect is expected.
+5. **Deploy and restart:** rebuild your assets, deploy them in the same release as the server, then restart queue workers, Horizon and Octane.
+6. **Verify:** open the site logged out. The Ably connection should succeed with a guest clientId. If it fails, see [Things to know in 2.0](#things-to-know-in-20) (40161 and the built-in driver).
 
 <a id="guest-client-ids"></a>
 
@@ -101,7 +91,6 @@ This example needs a session on the auth route.
 - **`->toOthers()` works as in 1.1.1.** See [Behaviour changes](#behaviour-changes) for how it uses the `X-Socket-ID` header that `@ably/laravel-echo` sends, and when it fails with `BroadcastException`.
 - **MAU-billed accounts.** A connection without a clientId is rejected with 40161. With 2.0 this only happens when the token does not come from this broadcaster. Echo v2 logs this hint, after its prefix `@ably/laravel-echo: the Ably connection failed (40161: …).`:
   > Your Ably account requires an identified client on every connection (MAU billing), but this connection has no clientId. Use laravel-broadcaster v2, which always issues guest client ids, or make sure your auth endpoint returns a token with a clientId.
-  <!-- TODO(T3): re-check the hint text against the Echo v2 release -->
 
 <a id="staying-on-1x"></a>
 
