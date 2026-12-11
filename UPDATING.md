@@ -12,7 +12,7 @@ Version 2.0 always gives unauthenticated users (guests) a clientId, with no opti
 
 ### From 1.1 to 2.0
 
-1. Client: run `npm install @ably/laravel-echo@^2`, rebuild your assets, and deploy them in the same release as the server. For client-side changes, see the [Echo UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/HEAD/UPDATING.md#1x--200). <!-- TODO(G3): verify the anchor once Echo 2.0.0 is on its default branch (heading "## 1.x → 2.0.0", slug `1x--200`) -->
+1. Client: run `npm install @ably/laravel-echo@^2`, rebuild your assets, and deploy them in the same release as the server. For client-side changes, see the [Echo UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#1x--200). <!-- TODO(G3): verify the anchor once Echo 2.0.0 is on its 2.x branch (heading "## 1.x → 2.0.0", slug `1x--200`) -->
 2. Server: run `composer require ably/laravel-broadcaster:^2.0`. A `^1.1` constraint never installs 2.0.
 3. Remove `ABLY_MAU_ACCOUNT` from `.env` and the `'mau_account' => …` line from the `ably` connection in `config/broadcasting.php`. If you leave them, they are ignored: there is no error and no warning.
 4. **Guests no longer get a `null` clientId**, also where the option of step 3 was off. Every guest now gets `<prefix><random>.<tag>`. Check anything that relied on a `null` guest clientId, for example:
@@ -30,13 +30,14 @@ Version 2.0 always gives unauthenticated users (guests) a clientId, with no opti
 
 ### From 1.0.x to 2.0
 
-1. Do everything in [From 1.1 to 2.0](#from-11-to-20) except step 3, which does not apply to 1.0.x.
-2. Also follow the steps in [1.0.x → 1.1](#10x--11) below, because they apply to anyone coming from 1.0.x, with these exceptions:
+1. Before you deploy 2.0, follow the steps in [1.0.x → 1.1](#10x--11) below, because they apply to anyone coming from 1.0.x. The first one is to allow the new Ably hosts in your firewalls and proxies, or publishing fails after the deploy. Exceptions:
     - install `@ably/laravel-echo@^2` instead of `^1.1`;
-    - skip the `ABLY_MAU_ACCOUNT` / `mau_account` parts (its step 4 and the `mau_account` line in [New config keys](#new-config-keys)): 2.0 has no such option, and guests always get a client id (on MAU-billed accounts too).
+    - skip the `ABLY_MAU_ACCOUNT` / `mau_account` parts (its step 4 and the `mau_account` line in [New config keys](#new-config-keys)): 2.0 has no such option, and guests always get a client id (on MAU-billed accounts too);
+    - its `composer update` and restart steps are covered by step 3.
 
-    Those steps cover `ably/pubsub-server`, the new network hosts, the `ABLY_KEY` requirement, `useTokenAuth`, `environment`/`restHost`, renamed `Ably\…` classes and the behaviour changes. Its requirements (PHP 8.1 or later, Laravel 8 or later) also apply to 2.0.
-3. Installing and building the client needs Node.js 22 or later (the `engines` field of Echo and `@ably/pubsub-device`) and a bundler that understands ES2022 syntax (for example webpack 5 or Vite). <!-- TODO(G3): confirm against the Echo v2 docs (Echo PHASE-15) -->
+    Those steps cover `ably/pubsub-server`, the `ABLY_KEY` requirement, `useTokenAuth`, `environment`/`restHost`, renamed `Ably\…` classes and the behaviour changes. Its requirements (PHP 8.1 or later, Laravel 8 or later) also apply to 2.0.
+2. Installing and building the client needs Node.js 22 or later (the `engines` field of Echo and `@ably/pubsub-device`) and a bundler that understands ES2022 syntax (for example webpack 5 or Vite). <!-- TODO(G3): confirm against the Echo v2 docs (Echo PHASE-15) -->
+3. Then do everything in [From 1.1 to 2.0](#from-11-to-20) except step 3, which does not apply to 1.0.x.
 4. Guests now get a clientId with no configuration. On a MAU-billed account nothing else is required. To change the prefix, add `'guest_id_prefix' => env('ABLY_GUEST_ID_PREFIX', 'guest:'),` to the `ably` connection in `config/broadcasting.php`, because the package ships no config file. See [Guest client ids](#guest-client-ids).
 
 <a id="guest-client-ids"></a>
