@@ -4,22 +4,45 @@
 
 [Full Changelog](https://github.com/ably/laravel-broadcaster/compare/v1.1.1...v2.0.0)
 
-**Every guest gets a client id, with no flag. Requires `@ably/laravel-echo` v2.**
+**Every guest now gets a client id, with nothing to configure. `ABLY_MAU_ACCOUNT` is gone, and `@ably/laravel-echo` v2 is required.**
 
-2.0 makes guest client ids the default for every app, with no option to turn them off. On Ably accounts billed by monthly active users (MAU), guests now connect without any configuration. 2.0 works only with `@ably/laravel-echo` v2, so upgrade both in the same release. See [Upgrading to 2.0](UPDATING.md#upgrading-to-20).
+In 1.1, a visitor who was not logged in got a client id only when `ABLY_MAU_ACCOUNT` was on. Otherwise the client id was `null`, which an Ably account billed by monthly active users (MAU) rejects. 2.0 removes that option. Every guest always gets a client id, so guests connect on MAU-billed accounts without any configuration.
 
-### Breaking changes
+2.0 works only with `@ably/laravel-echo` v2. Upgrade both together, and do not mix versions. The PHP and Laravel requirements are the same as in 1.1 (PHP 8.1 or later, Laravel 8 or later).
 
-- **Requires `@ably/laravel-echo` v2.** Mixed versions are not supported.
-- **Guests always get a client id.** It has the form `<prefix><random>.<tag>`, is stable per session and is fresh after the logout of a user with a broadcast identifier. A signed-in user whose broadcast identifier is `null` gets a guest id too. Code that relied on a `null` guest client id must be checked, for example `broadcast(...)->toOthers()` messages from guests now carry the guest's client id.
-- **`mau_account` / `ABLY_MAU_ACCOUNT` is removed.** A leftover value in `config/broadcasting.php` is ignored: there is no error and no warning.
+Please refer to [UPDATING.md](UPDATING.md#upgrading-to-20) for the full details and the upgrade steps. Below is an overview of the main changes.
 
-### Changes
+### Before you upgrade
 
-- `guest_id_prefix` / `ABLY_GUEST_ID_PREFIX` (default `guest:`) now always applies.
-- `AblyBroadcaster::resolveGuestClientIdUsing()` lets an app supply its own guest client id. It is called for every guest auth request, never for a signed-in user with a broadcast identifier, and its id replaces the built-in one (no prefix, no tag). It must be stable across calls and namespaced so it cannot equal a real user id. The hook was added in 1.1.0 (only active when guest client ids were turned on) but was not listed in its changelog. See [Guest client ids](UPDATING.md#guest-client-ids).
+1. **Upgrade `@ably/laravel-echo` to v2 in the same release.** Echo 1.x with broadcaster 2.x is not supported. For example, with Echo 1.0.x an in-page login fails until the page is reloaded, and other open tabs fail with error 40102 at their next token renewal. [\#85](https://github.com/ably/laravel-broadcaster/pull/85) [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
+2. **Install with `composer require ably/laravel-broadcaster:^2.0`.** A `^1.1` constraint never installs 2.0. Then rebuild and deploy your assets, and restart queue workers, Horizon and Octane. [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
+3. **Remove `ABLY_MAU_ACCOUNT` and the `mau_account` line** from `.env` and from the `ably` connection in `config/broadcasting.php`. If you leave them, they are ignored, with no error and no warning. [\#85](https://github.com/ably/laravel-broadcaster/pull/85)
+4. **Check code that depends on a `null` guest client id.** See below. [\#85](https://github.com/ably/laravel-broadcaster/pull/85)
+5. **On a MAU-billed Ably account, expect each guest to count as one monthly active user.** On accounts billed by peak connections, no effect is expected. [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
+
+### Guest client ids are always on
+
+- Every guest gets a client id of the form `<prefix><random>.<tag>`, for example `guest:AAAAAAAAAAAAAAAAAAAAAA.Frvly-6FIwOMDXRwx1ErFw`. `<random>` is 22 characters (16 random bytes, base64url). `<tag>` is an HMAC of `<random>` made with your API key secret, and the broadcaster recognises its own ids by it. [\#85](https://github.com/ably/laravel-broadcaster/pull/85)
+- On routes with a session, the id is stable for the session. It is stored under the session key `ably_guest_client_id` for every guest, unless you registered a resolver. When a user with a broadcast identifier authorizes, the stored id is dropped, so the next guest after a logout gets a fresh one. On routes without a session, the id is reused from the client's token while that token is valid and its tag is correct. [\#85](https://github.com/ably/laravel-broadcaster/pull/85)
+- A signed-in user whose broadcast identifier (`getAuthIdentifierForBroadcasting()`, or `getAuthIdentifier()`) is `null` is now treated as a guest and gets a guest client id too. [\#85](https://github.com/ably/laravel-broadcaster/pull/85)
+- `ABLY_GUEST_ID_PREFIX` (config `guest_id_prefix`, default `guest:`) now always applies. Add the `guest_id_prefix` line to the `ably` connection if you want to change it, because the package ships no config file. [\#85](https://github.com/ably/laravel-broadcaster/pull/85)
+- A resolver registered with `AblyBroadcaster::resolveGuestClientIdUsing()` is now called for every guest auth request, not only when `ABLY_MAU_ACCOUNT` was on. It is never called for a signed-in user with a broadcast identifier. Its id replaces the built-in one, with no prefix and no tag, so it must be stable across calls and namespaced so it cannot equal a real user id. A non-scalar result throws, like an empty or `*` one. The hook has existed since 1.1.0 but was not listed in that changelog. [\#85](https://github.com/ably/laravel-broadcaster/pull/85)
+- **`toOthers()` from a guest** now carries the guest's client id, because a guest is no longer anonymous. The exclusion itself is unchanged. [\#85](https://github.com/ably/laravel-broadcaster/pull/85)
+- Guests can only use public channels. Private and presence channels still need a signed-in user.
+
+### Removed
+
+- `mau_account` (`ABLY_MAU_ACCOUNT`). There is no option to turn guest client ids off. [\#85](https://github.com/ably/laravel-broadcaster/pull/85)
+
+### Other changes
+
 - Includes every fix released in 1.1.1.
-- Docs: UPDATING has the 2.0 upgrade steps, a Guest client ids section (the id format, the prefix and your own resolver).
+
+### Docs
+
+- UPDATING has a new [Upgrading to 2.0](UPDATING.md#upgrading-to-20) guide, which also covers going from 1.0.x, and a [Guest client ids](UPDATING.md#guest-client-ids) section. [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
+- The README now requires Echo v2, installs `@ably/laravel-echo@^2`, and points users of 1.x to the upgrade guide. The guest client id section was rewritten. [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
+- The README setup is split into Laravel 11 or later and Laravel 10 or older, and the guide explains how this package replaces Laravel's built-in `ably` driver and how `toOthers()` uses the `X-Socket-ID` header. These come from a docs change that was merged to `main` after 1.1.1 and is in 2.0. [\#84](https://github.com/ably/laravel-broadcaster/pull/84)
 
 ## [v1.1.1](https://github.com/ably/laravel-broadcaster/tree/v1.1.1)
 
