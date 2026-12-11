@@ -19,8 +19,8 @@ This package replaces the server broadcaster, including both built-in Ably broad
 **Server:**
 
 1. `composer require ably/laravel-broadcaster`
-2. Set `BROADCAST_CONNECTION=ably` (`BROADCAST_DRIVER` on Laravel 10 and older) and `ABLY_KEY`. If you already use the built-in `ably` driver, these are already set. Otherwise, see [Setup](README.md#setup), which also covers the `ably` connection on Laravel 8 to 10.
-3. Make sure `routes/channels.php` is loaded: on Laravel 11 and later in `withRouting`, on Laravel 8 to 10 through `BroadcastServiceProvider`, see [Setup](README.md#setup).
+2. Set `BROADCAST_CONNECTION=ably` (`BROADCAST_DRIVER` on Laravel 10 and older) and `ABLY_KEY`. If you already use the built-in `ably` driver, these are already set. Otherwise, see [Setup](README.md#setup). On Laravel 8 to 10 also check that `config/broadcasting.php` has an `ably` connection, see [Laravel 10 and older](README.md#laravel-10-and-older).
+3. Make sure `/broadcasting/auth` is registered, also if you only use public channels: on Laravel 11 and later add `routes/channels.php` to `withRouting` or run `php artisan install:broadcasting`, on Laravel 8 to 10 enable `BroadcastServiceProvider`. See [Setup](README.md#setup) and [Laravel 10 and older](README.md#laravel-10-and-older).
 4. Run `php artisan config:clear` (or `config:cache` if you cache config). Then check in `php artisan tinker` that `get_class(Broadcast::connection('ably'))` returns `Ably\LaravelBroadcaster\AblyBroadcaster` (use your connection's name). If it does not, see the discovery note below.
 
 **Client:**

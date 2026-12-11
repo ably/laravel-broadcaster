@@ -9,7 +9,7 @@
 
 _[Ably](https://ably.com) is the platform that powers synchronized digital experiences in realtime. Whether attending an event in a virtual venue, receiving realtime financial information, or monitoring live car performance data – consumers simply expect realtime digital experiences as standard. Ably provides a suite of APIs to build, extend, and deliver powerful digital experiences in realtime for more than 250 million devices across 80 countries each month. Organizations like Bloomberg, HubSpot, Verizon, and Hopin depend on Ably’s platform to offload the growing complexity of business-critical realtime data synchronization at global scale. For more information, see the [Ably documentation](https://ably.com/docs)._
 
-This implements ably broadcaster as a independent service provider library for [Laravel](https://laravel.com/) using the [Ably Pub/Sub PHP SDK](https://github.com/ably/ably-pubsub-php) (`ably/pubsub-server`). This library works with the [ably-js](https://github.com/ably/ably-js) based [ably-laravel-echo](https://github.com/ably-forks/echo) client framework with enhanced features. This project is the successor to the [pusher-client based ably broadcaster](https://laravel.com/docs/9.x/broadcasting#client-ably).
+This implements ably broadcaster as a independent service provider library for [Laravel](https://laravel.com/) using the [Ably Pub/Sub PHP SDK](https://github.com/ably/ably-pubsub-php) (`ably/pubsub-server`). This library works with the [ably-js](https://github.com/ably/ably-js) based [ably-laravel-echo](https://github.com/ably-forks/laravel-echo) client framework with enhanced features. This project is the successor to the [pusher-client based ably broadcaster](https://laravel.com/docs/9.x/broadcasting#client-ably).
 
 ## Features
 - Native ably-js support.
@@ -49,36 +49,51 @@ ABLY_KEY=ROOT_API_KEY_COPIED_FROM_ABLY_WEB_DASHBOARD
 
 On an MAU-billed Ably account, also set `mau_account` (see [Configure advanced features](#configure-advanced-features) / [UPDATING.md](UPDATING.md#mau-billed-ably-accounts)).
 
-2. Make sure `routes/channels.php` is loaded.
-- **Laravel 11 and later:** create `routes/channels.php` and add `channels: __DIR__.'/../routes/channels.php',` to `->withRouting(...)` in `bootstrap/app.php`; the file must exist, or `/broadcasting/auth` is not registered. A minimal `routes/channels.php`:
-    ```php
-    <?php
-    use App\Models\Order;
-    use App\Models\User;
-    use Illuminate\Support\Facades\Broadcast;
-    Broadcast::channel('orders.{orderId}', fn (User $user, int $orderId) => $user->id === Order::findOrNew($orderId)->user_id);
-    ```
-    `php artisan config:publish broadcasting` is optional (Laravel loads its own config with the `ably` connection), only needed to add this package's options. The skeleton default is `BROADCAST_CONNECTION=log`, so set `ably` as in step 1. `php artisan install:broadcasting` is an alternative, but it also writes a Pusher-style client, see [UPDATING.md](UPDATING.md#laravel-built-in-ably-driver).
-- **Laravel 10 and older:** uncomment/set **BroadcastServiceProvider** in `config/app.php`.
-<pre>
-        App\Providers\AuthServiceProvider::class,
-        <b>App\Providers\BroadcastServiceProvider::class,</b>
-        App\Providers\EventServiceProvider::class,
-</pre>
+To set package options, add them to the `ably` connection of `config/broadcasting.php`. On Laravel 11 and later, create that file first with `php artisan config:publish broadcasting`.
 
-3. Laravel 8 to 10 only: if your `config/broadcasting.php` has no `ably` connection (apps created from a laravel/laravel skeleton before v8.4.3, or upgraded from Laravel 6 or 7), add it to the `connections` array. Laravel 11 and later never needs this.
-```php
-        'ably' => [
-            'driver' => 'ably',
-            'key' => env('ABLY_KEY')
-        ],
+2. Register the `/broadcasting/auth` route. `@ably/laravel-echo` fetches its Ably token from it. The options below are for Laravel 11 and later; for Laravel 10 and older, see [below](#laravel-10-and-older).
+
+> [!NOTE]
+> The route is needed for public channels too. A new Laravel 11 or later app does not register it.
+
+**Option A: use the installer.**
+
+```bash
+php artisan install:broadcasting
 ```
-- For more information, refer to the [server-side broadcasting configuration documentation](https://laravel.com/docs/broadcasting#configuration).
 
-Finally, you are ready to install and configure [Ably Laravel Echo](https://github.com/ably-forks/echo/), which will receive the broadcast events on the client-side.
+It also writes a Pusher-style client, see [UPDATING.md](UPDATING.md#laravel-built-in-ably-driver).
+
+**Option B: register it by hand.** Create `routes/channels.php`, then add this line to `->withRouting(...)` in `bootstrap/app.php`. The route is only registered if the file exists.
+
+```php
+channels: __DIR__.'/../routes/channels.php',
+```
+
+**Private and presence channels** also need an authorization callback in `routes/channels.php`, see the [Laravel docs](https://laravel.com/docs/broadcasting#defining-authorization-callbacks):
+
+```php
+Broadcast::channel('orders.{orderId}', fn ($user, int $orderId) => $user->id === \App\Models\Order::findOrNew($orderId)->user_id);
+```
+
+Finally, you are ready to install and configure [Ably Laravel Echo](https://github.com/ably-forks/laravel-echo), which will receive the broadcast events on the client-side.
 
 <a id="built-in-ably-driver"></a>
-Installing this package replaces Laravel's built-in `ably` driver for every `driver => 'ably'` connection; the client must be `@ably/laravel-echo`. See [UPDATING.md](UPDATING.md#laravel-built-in-ably-driver) for what changes and how to check.
+
+> [!NOTE]
+> Installing this package replaces Laravel's built-in `ably` driver for every `driver => 'ably'` connection; the client must be `@ably/laravel-echo`. See [UPDATING.md](UPDATING.md#laravel-built-in-ably-driver) for what changes and how to check.
+
+### Laravel 10 and older
+
+- Uncomment `App\Providers\BroadcastServiceProvider::class` in the `providers` array of `config/app.php`. It registers `/broadcasting/auth` and loads `routes/channels.php`, so only the callbacks from step 2 are needed.
+- If your `config/broadcasting.php` has no `ably` connection (skeletons before v8.4.3, or apps upgraded from Laravel 6 or 7), add it to the `connections` array. See the [Laravel docs](https://laravel.com/docs/broadcasting#configuration).
+
+  ```php
+  'ably' => [
+      'driver' => 'ably',
+      'key' => env('ABLY_KEY')
+  ],
+  ```
 
 ## Using Laravel Echo on client-side
 
