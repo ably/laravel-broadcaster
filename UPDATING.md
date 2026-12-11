@@ -1,5 +1,58 @@
 # Upgrade / Migration Guide
 
+<a id="laravel-built-in-ably-driver"></a>
+
+## Migrating from Laravel's built-in `ably` driver, Pusher or Reverb
+
+This applies to every 1.x install, new or upgraded. Laravel also ships its own `ably` broadcast driver. It speaks the Pusher protocol and is used with the stock [laravel-echo](https://github.com/laravel/echo) and [pusher-js](https://github.com/pusher/pusher-js). `php artisan install:broadcasting --ably` (Laravel 12 and later) also sets it up. Once this package is installed, package discovery registers `Ably\LaravelBroadcaster\LaravelAblyBroadcasterServiceProvider`, and every connection in `config/broadcasting.php` with `'driver' => 'ably'` uses this package's broadcaster instead.
+
+### How the built-in driver works today
+
+The server signs Pusher-style authorizations (no clientId, no capabilities). The client is `laravel-echo` with `pusher-js`, configured with `broadcaster: 'pusher'`, `wsHost: 'realtime-pusher.ably.io'` and the public part of your Ably key. The Ably app needs "Pusher protocol support" enabled.
+
+### What changes
+
+This package replaces the server broadcaster, including both built-in Ably broadcasters of Laravel 13.41 and later. The client must be [`@ably/laravel-echo`](https://github.com/ably-forks/laravel-echo). Coming from Pusher or Reverb, follow the same steps, then remove `pusher/pusher-php-server` or `laravel/reverb` (and the `reverb:start` process) and their `PUSHER_*` or `REVERB_*` variables.
+
+### Migration steps
+
+**Server:**
+
+1. `composer require ably/laravel-broadcaster`
+2. Set `BROADCAST_CONNECTION=ably` (`BROADCAST_DRIVER` on Laravel 10 and older) and `ABLY_KEY`. If you already use the built-in `ably` driver, these are already set. Otherwise, see [Setup](README.md#setup). On Laravel 8 to 10 also check that `config/broadcasting.php` has an `ably` connection, see [Laravel 10 and older](README.md#laravel-10-and-older).
+3. Make sure `/broadcasting/auth` is registered, also if you only use public channels: on Laravel 11 and later add `routes/channels.php` to `withRouting` or run `php artisan install:broadcasting`, on Laravel 8 to 10 enable `BroadcastServiceProvider`. See [Setup](README.md#setup) and [Laravel 10 and older](README.md#laravel-10-and-older).
+4. Run `php artisan config:clear` (or `config:cache` if you cache config). Then check in `php artisan tinker` that `get_class(Broadcast::connection('ably'))` returns `Ably\LaravelBroadcaster\AblyBroadcaster` (use your connection's name). If it does not, see the discovery note below.
+
+**Client:**
+
+1. `npm uninstall laravel-echo pusher-js`, then `npm install @ably/laravel-echo@^1.1`.
+2. Replace the Echo configuration, usually in `resources/js/echo.js` (Laravel 11 and later) or `resources/js/bootstrap.js`. Remove the `pusher-js` import and `window.Pusher`. The "before" below is the built-in `ably` driver; a Pusher or Reverb config looks different, so replace the whole block:
+
+    ```js
+    // before
+    import Echo from 'laravel-echo';
+    import Pusher from 'pusher-js';
+    window.Pusher = Pusher;
+    window.Echo = new Echo({
+        broadcaster: 'pusher',
+        key: import.meta.env.VITE_ABLY_PUBLIC_KEY,
+        wsHost: 'realtime-pusher.ably.io',
+    });
+
+    // after
+    import Echo from '@ably/laravel-echo';
+    window.Echo = new Echo({ broadcaster: 'ably' });
+    ```
+
+3. If you call `Echo.leaveChannel()` or handle Pusher error codes, update them, see [Migrating](README.md#migrate-pusher-to-ably).
+4. Rebuild the assets, for example `npm run build`.
+
+### Notes
+
+- **Deploy the server and the client together.** An old Pusher-protocol bundle cannot authorize private and presence channels against this broadcaster, and `->toOthers()` fails with a `BroadcastException` for it. Restart queue workers, Horizon and Octane.
+- **`install:broadcasting`** writes `resources/js/echo.js` and installs `laravel-echo` and `pusher-js` (unless `--without-node`). If you run it, replace both as in the client steps. Laravel 12 and later always write `BROADCAST_CONNECTION=<driver>`, and `--ably` also adds `ABLY_PUBLIC_KEY` and `VITE_ABLY_PUBLIC_KEY`. On Laravel 11, its Reverb offer can change `BROADCAST_CONNECTION`.
+- **If discovery fails** (for example, the package is in `extra.laravel.dont-discover`, or `bootstrap/cache/packages.php` is stale after `composer install --no-scripts`), Laravel falls back to its built-in driver. On Laravel 13.41 and later this is silent. Remove the package from `dont-discover` (or register the provider yourself: `bootstrap/providers.php` on Laravel 11+, `config/app.php` `providers` before), run `php artisan package:discover`, then repeat the tinker check.
+
 <a id="10x--110"></a>
 
 ## 1.0.x → 1.1
@@ -21,7 +74,7 @@ For the client side (`@ably/laravel-echo`), see the [Echo UPDATING.md](https://g
     - On an MAU-billed account, migrate those calls to `\Ably\PubSub\Server::createHttpClient()`. Ably rejects ably-php 1.x on MAU-enabled accounts.
     - On other accounts, you may instead require `ably/ably-php:^1.1` yourself.
     - Do not bump `ably/ably-php` to 2.x. This package declares a conflict with it.
-9. Make sure this package's service provider is registered (package discovery does it by default). If it is not, Laravel's built-in `ably` driver is used, and that driver needs `Ably\AblyRest`.
+9. Make sure this package's service provider is registered. Package discovery does it by default; check that the package is not listed in `extra.laravel.dont-discover`. If it is not registered, Laravel's built-in `ably` driver is used instead, and that driver does not work with `@ably/laravel-echo`. See [Migrating from Laravel's built-in `ably` driver](#laravel-built-in-ably-driver) for what happens and how to check.
 10. If you set `environment` or `restHost` as client options, switch to `endpoint` (`port` and `tlsPort` still work), see the SDK's [UPDATING.md](https://github.com/ably/ably-pubsub-php/blob/main/UPDATING.md).
 11. Restart queue workers, Horizon and Octane after deploying.
 
@@ -135,6 +188,7 @@ If `ABLY_MAU_ACCOUNT` is left off on an MAU-billed account, guests fail with 401
 
 ### Behaviour changes
 
+- **`->toOthers()` uses the `X-Socket-ID` header that `@ably/laravel-echo` sends.** If the header is absent (the request did not come through Echo), nothing is excluded and the sender receives its own event. There is no error. From 1.1.1 the same applies to the socket id that `@ably/laravel-echo` 1.0.6 to 1.1.1 sends before its connection is up (it has no `connectionKey`). Any other value that is not Echo's base64url JSON, such as a Pusher socket id, makes the broadcast fail with a `BroadcastException`. For apps moving from Laravel's built-in driver, see [Migrating from Laravel's built-in `ably` driver, Pusher or Reverb](#laravel-built-in-ably-driver).
 - **Channel access resets on identity change (always on).** The broadcaster reuses a token's expiry and channel access only for the same clientId. When the clientId changes (for example on logout, or when another user signs in), the new identity starts with public channels plus the channel being authorized. It does not inherit the previous user's private and presence access. A renewal for the same clientId keeps its channel access.
 - **Token renewal issues a fresh expiry.** Before, renewing a connection token (a request with no channel name) for the same user returned the same token again, and Ably kept asking until it disconnected with 40142. Now the renewal gets a fresh expiry (default 28800 s, 8 hours, `ABLY_TOKEN_EXPIRY`). The broadcaster also re-checks each private and presence channel in the old token against `routes/channels.php`, and honours an `ably-capability` that your callback returns. Guests keep public channels only. An expired token cannot be re-checked: its renewal gets public channels only, and Echo re-authorizes private and presence channels as they report 40160.
 - **Revocation takes effect at the next renewal.** A channel the callback no longer authorizes is dropped from the renewed token; a token already issued keeps its access until it expires or is renewed. If a channel's authorization callback throws during a renewal, that channel is also left out of the new token. Echo authorizes it again, and if that fails too, `error()` receives the failure. The app can subscribe again.
