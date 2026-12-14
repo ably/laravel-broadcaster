@@ -39,9 +39,9 @@ Every visitor who is not logged in (a guest) gets a clientId. There is nothing t
 - The id has the form `<prefix><random>.<tag>`, for example `guest:AAAAAAAAAAAAAAAAAAAAAA.Frvly-6FIwOMDXRwx1ErFw`. `<random>` is 22 characters, the base64url encoding of 16 random bytes. `<tag>` is a 22-character HMAC of `<random>` made with your API key secret, and the broadcaster recognises its own ids by it.
 - On routes with a session, the id is stable for the session: the broadcaster keeps it in the session as `ably_guest_client_id`. An auth request from a signed-in user with a broadcast identifier drops the stored id, so the next guest after a logout gets a fresh one.
 - A signed-in user whose broadcast identifier (`getAuthIdentifierForBroadcasting()`, or `getAuthIdentifier()`) is `null` gets a clientId exactly like a guest. On routes with a session and no resolver, the user keeps the session's guest id across requests and token renewals.
-- On routes without a session (for example `Broadcast::routes(['middleware' => ['api']])`), nothing is stored: the id is reused from the client's token while that token is valid and its tag is correct. Otherwise a new id is generated.
+- Without a resolver, on routes without a session (for example `Broadcast::routes(['middleware' => ['api']])`), nothing is stored: the id is reused from the client's token while that token is valid and its tag is correct. Otherwise a new id is generated.
 - Guests can only use public channels. Private and presence channels still need a signed-in user.
-- On an MAU-billed account, each guest id counts as one monthly active user, and the logout of a user with a broadcast identifier starts a new one.
+- On an MAU-billed account, each guest id counts as one monthly active user. With the built-in ids, a logout of a user with a broadcast identifier starts a new id on routes with a session, and a tab that still holds a valid guest token keeps its id on routes without one. With a resolver, your resolver decides, see [Use your own guest ids](#use-your-own-guest-ids).
 
 #### Change the prefix
 
@@ -81,7 +81,7 @@ This example needs a session on the auth route.
 - **Its id replaces the built-in one entirely.** The resolver receives the request and must return a non-empty id other than `*`. The id is used as-is: `guest_id_prefix` and the tag are not applied, and nothing is stored as `ably_guest_client_id`.
 - **It is called for every guest auth request**, including one from a signed-in user whose broadcast identifier is `null`. It is never called for a user with a broadcast identifier.
 - **Keep the id stable across calls** for the same visitor, because each token renewal re-checks the identity.
-- **Your resolver decides the id after a logout.** The built-in id is dropped from the session when a signed-in user with a broadcast identifier makes an auth request, so the next guest gets a fresh one. A resolver's id gets no such handling, so end or replace it on logout yourself.
+- **Your resolver decides the id after a logout.** With the built-in ids, a signed-in user with a broadcast identifier who makes an auth request drops the session's id, so the next guest on a route with a session gets a fresh one, and on a route without a session a tab keeps the id of its valid token. A resolver's id gets no such handling, so end or replace it on logout yourself.
 - **Never derive the id from client input** such as cookies, headers or request parameters. A client can set those to any value, including another visitor's id.
 - **Namespace the id** (for example `visitor:`) so it can never equal a real user id such as `5`, and make it **unique per visitor**, because one id is one monthly active user.
 
