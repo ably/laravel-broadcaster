@@ -245,8 +245,8 @@ npm run dev
             // 'fallbackHosts' => ['a.example.com', 'b.example.com'],
         ],
 ```
-- Other keys of the `ably` connection are passed through to the Ably client as client options. The legacy `environment`, `restHost` and `realtimeHost` options are ignored by the Ably PHP SDK this package uses, so use `endpoint` instead (see [UPDATING.md](UPDATING.md#requirements-and-client-options)).
-- Use the same `endpoint` (and `fallbackHosts`, if any) on both sides: the server publishes to the endpoint in `config/broadcasting.php`, and the browser connects to the endpoint in the options of [Laravel Echo on the client side](#using-laravel-echo-on-client-side). If they differ, both can authenticate but reach different Ably endpoints, and messages published by the server may not reach the browser. Pass it to Echo from the `VITE_ABLY_ENDPOINT` variable above:
+- Other keys of the `ably` connection are passed through to the Ably client as client options. See [UPDATING.md](UPDATING.md#requirements-and-client-options) for more information.
+- Use the same `endpoint` (and `fallbackHosts`, if any) on both sides. Pass `endpoint` to Echo from the `VITE_ABLY_ENDPOINT` variable above:
 ```js
 window.Echo = new Echo({
     broadcaster: 'ably',
@@ -255,7 +255,6 @@ window.Echo = new Echo({
     // fallbackHosts: ['a.example.com', 'b.example.com'],
 });
 ```
-- After changing `ABLY_ENDPOINT` or a `VITE_*` variable, rebuild the assets (`npm run build`, or restart `npm run dev`), as Vite inlines `VITE_*` values at build time, and run `php artisan config:clear` if your configuration is cached.
 - Firewall and proxy rules must allow the domains of the endpoint in use, not only the defaults listed under [Network requirements](UPDATING.md#network-requirements).
 
 
