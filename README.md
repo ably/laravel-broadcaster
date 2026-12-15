@@ -221,6 +221,32 @@ npm run dev
         ],
 ```
 
+**6. Connect through a custom domain, a dedicated cluster or the sandbox. Default: the `main` endpoint**
+- Use the Ably `endpoint` client option to connect through a custom domain (CNAME) or a dedicated or regional cluster set up by Ably for your account, or to use the Ably sandbox in tests. See [Ably platform customization](https://ably.com/docs/platform-customization).
+- Set `ABLY_ENDPOINT` in **.env** file. An unset or empty value uses the default `main` endpoint.
+```dotenv
+    # Only set this when Ably has given you a custom domain or cluster. Pick one:
+    # A cluster routing policy id (placeholder, use the id Ably gave you)
+    # ABLY_ENDPOINT=your-routing-policy-id
+    # A custom domain, together with the fallback hosts Ably gives you
+    # ABLY_ENDPOINT=realtime.example.com
+    # The Ably sandbox
+    # ABLY_ENDPOINT=nonprod:sandbox
+```
+- Update ably section under `config/broadcasting.php` with
+```php
+        'ably' => [
+            'driver' => 'ably',
+            'key' => env('ABLY_KEY'),
+            'endpoint' => env('ABLY_ENDPOINT'),
+            // Only for a custom domain: the fallback hosts supplied by Ably
+            // 'fallbackHosts' => ['a.example.com', 'b.example.com'],
+        ],
+```
+- Other keys of the `ably` connection are passed through to the Ably client as client options. The legacy `environment`, `restHost` and `realtimeHost` options are ignored by the Ably PHP SDK this package uses, so use `endpoint` instead (see [UPDATING.md](UPDATING.md#requirements-and-client-options)).
+- Set the same `endpoint` (and `fallbackHosts`, if any) in the options of [Laravel Echo on the client side](#using-laravel-echo-on-client-side), otherwise the server and the browser connect to different Ably endpoints.
+- Firewall and proxy rules must allow the domains of the endpoint in use, not only the defaults listed under [Network requirements](UPDATING.md#network-requirements).
+
 
 <a name="migrate-pusher-to-ably"></a>
 ## Migrating from pusher/pusher-compatible broadcasters
