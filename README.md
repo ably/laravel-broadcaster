@@ -246,7 +246,7 @@ npm run dev
         ],
 ```
 - Other keys of the `ably` connection are passed through to the Ably client as client options. See [UPDATING.md](UPDATING.md#requirements-and-client-options) for more information.
-- Use the same `endpoint` (and `fallbackHosts`, if any) on both sides. Pass `endpoint` to Echo from the `VITE_ABLY_ENDPOINT` variable above:
+- Use the same `endpoint` (and `fallbackHosts`, if any) on both sides. This needs `@ably/laravel-echo` 1.1.0 or later: Echo 1.0.x ignores `endpoint`, so the browser keeps connecting to the default Ably endpoint while the server uses yours. Pass `endpoint` to Echo from the `VITE_ABLY_ENDPOINT` variable above:
 ```js
 window.Echo = new Echo({
     broadcaster: 'ably',
