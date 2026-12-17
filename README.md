@@ -256,7 +256,7 @@ window.Echo = new Echo({
 
 <a name="migrate-pusher-to-ably"></a>
 ## Migrating from pusher/pusher-compatible broadcasters
-The Ably Laravel broadcaster works with Laravel's broadcasting API, so you keep your channel authorization callbacks when you migrate from other broadcasters, such as [Pusher](https://laravel.com/docs/broadcasting#pusher-channels), [Ably with the Pusher adapter](https://laravel.com/docs/broadcasting#ably), and all Pusher-compatible servers such as Soketi. Switch the client to `@ably/laravel-echo` (see [UPDATING.md](UPDATING.md#laravel-built-in-ably-driver)), then follow the steps below.
+The Ably Laravel broadcaster works with Laravel's broadcasting API, so you keep your channel authorization callbacks when you migrate from other broadcasters, such as [Pusher](https://laravel.com/docs/broadcasting#pusher-channels), [Ably with the Pusher adapter](https://laravel.com/docs/broadcasting#ably), and all Pusher-compatible servers such as Soketi. Follow the [server and client steps](UPDATING.md#laravel-built-in-ably-driver), then the notes below.
 
 **1. Leaving a channel**
 
