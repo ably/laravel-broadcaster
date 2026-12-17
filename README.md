@@ -60,7 +60,7 @@ php artisan config:publish broadcasting
 
 #### 2. Register the `/broadcasting/auth` route if it's not registered. It's responsible for issuing auth tokens to given channels.
 
-**Option A: use the installer.**
+**Option A: use the installer.** Only for an app that has no broadcasting yet. Do not run it on an app that already broadcasts (Pusher, Reverb or Ably): on Laravel 12 and later it overwrites `BROADCAST_CONNECTION`, and on Laravel 11 its Reverb offer can change it. Use Option B instead.
 
 ```bash
 php artisan install:broadcasting
