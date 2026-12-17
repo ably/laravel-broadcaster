@@ -190,12 +190,15 @@ class AblyBroadcaster extends Broadcaster
             }
         }
 
+        $isGuestIdentity = $userId === null || $userId === '' || $userId === false; // a null, empty or false identifier is shared by every such user
         if ($userId === null) {
             $userId = $this->resolveGuestClientId($request, $token);
         }
 
         $renewedChannelClaims = null;
-        if (! $channelName) {
+        // A guest clientId does not tell identities apart (users without a broadcast identifier share it too), so
+        // the private and presence claims of a presented token are re-checked here, not reused as they are.
+        if (! $channelName || $isGuestIdentity) {
             try {
                 $renewedChannelClaims = $this->renewedGuardedClaims($request, $token, $userId, $user !== null);
             } catch (\Throwable $_) { // no stack trace (it holds the signing secret as an argument): renew with public claims only
@@ -204,7 +207,7 @@ class AblyBroadcaster extends Broadcaster
         }
 
         try {
-            $signedToken = $this->getSignedToken($channelName, $token, $userId, $guardedChannelCapability, $renewedChannelClaims);
+            $signedToken = $this->getSignedToken($channelName, $token, $userId, $guardedChannelCapability, $renewedChannelClaims, (bool) $channelName);
         } catch (\Exception $_) { // excluding exception to avoid exposing private key
             throw new AccessDeniedHttpException('malformed token, '.$this->stringify($channelName, $connectionId, $userId));
         }
@@ -430,11 +433,13 @@ class AblyBroadcaster extends Broadcaster
      * @param  string  $token
      * @param  string  $clientId
      * @param  string[]  $guardedChannelCapability
-     * @param  array|null  $renewedChannelClaims  Re-authorised private and presence claims of a connection token renewal.
-     *                                            When set, the token gets a fresh iat and exp.
+     * @param  array|null  $renewedChannelClaims  Re-authorised private and presence claims. On a connection token renewal
+     *                                            the token gets a fresh iat and exp (see $reauthorisedChannelRequest).
+     * @param  bool  $reauthorisedChannelRequest  For a channel request: the claims replace the private and presence claims of
+     *                                            the reused token, which keeps its iat and exp.
      * @return string
      */
-    public function getSignedToken($channelName, $token, $clientId, $guardedChannelCapability, $renewedChannelClaims = null)
+    public function getSignedToken($channelName, $token, $clientId, $guardedChannelCapability, $renewedChannelClaims = null, $reauthorisedChannelRequest = false)
     {
         $header = [
             'typ' => 'JWT',
@@ -449,7 +454,7 @@ class AblyBroadcaster extends Broadcaster
         $signedClientId = $clientId !== null && $clientId !== '' ? (string) $clientId : null;
         // Claims are reused only when the presented token belongs to the identity being signed now (null matches null),
         // otherwise a logout or a user switch would inherit the previous identity's private and presence capabilities.
-        if ($renewedChannelClaims !== null) {
+        if ($renewedChannelClaims !== null && ! $reauthorisedChannelRequest) {
             $iat = $serverTimeFn();
             $exp = $iat + $this->tokenExpiry;
             $channelClaims = array_merge($channelClaims, $renewedChannelClaims);
@@ -460,6 +465,11 @@ class AblyBroadcaster extends Broadcaster
             $exp = $payload['exp'];
             $reused = is_string($payload['x-ably-capability'] ?? null) ? json_decode($payload['x-ably-capability'], true) : null;
             $channelClaims = is_array($reused) ? $reused : $channelClaims;
+            if ($renewedChannelClaims !== null) {
+                $channelClaims = array_merge(array_filter($channelClaims, function ($channel) {
+                    return ! $this->isGuardedChannel($channel);
+                }, ARRAY_FILTER_USE_KEY), $renewedChannelClaims);
+            }
         } else {
             $iat = $serverTimeFn();
             $exp = $iat + $this->tokenExpiry;
