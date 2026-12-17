@@ -17,7 +17,7 @@ This implements ably broadcaster as a independent service provider library for [
 - Update channel permissions for each user.
 - Update token expiry.
 - Disable public channels.
-- Fully compatible with Pusher and Reverb at the Laravel API level, see the [migrating section](#migrating-from-pusherpusher-compatible-broadcasters). After migration the client must be [`@ably/laravel-echo`](https://github.com/ably-forks/laravel-echo), not a Pusher-protocol client.
+- Compatible with Pusher and Reverb at the Laravel API level, except encrypted private channels and Pusher-only features such as user authentication and webhooks, see the [migrating section](#migrating-from-pusherpusher-compatible-broadcasters). After migration the client must be [`@ably/laravel-echo`](https://github.com/ably-forks/laravel-echo), not a Pusher-protocol client.
 
 ## Bug Fixes
 - Fixes [broadcasting events to others](https://faqs.ably.com/why-isnt-the-broadcast-only-to-others-functionality-working-in-laravel-with-the-ably-broadcaster).
