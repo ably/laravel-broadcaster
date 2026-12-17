@@ -34,7 +34,7 @@ Version 2.0 always gives unauthenticated users (guests) a clientId, with no opti
 
 ### Guest client ids
 
-Every visitor who is not logged in (a guest) gets a clientId. There is nothing to configure, also on Ably accounts billed by monthly active users (MAU).
+Every visitor who is not logged in (a guest) gets a clientId. There is nothing to configure.
 
 - The id has the form `<prefix><random>.<tag>`, for example `guest:AAAAAAAAAAAAAAAAAAAAAA.Frvly-6FIwOMDXRwx1ErFw`. `<random>` is 22 characters, the base64url encoding of 16 random bytes. `<tag>` is a 22-character HMAC of `<random>` made with your API key secret, and the broadcaster recognises its own ids by it.
 - On routes with a session, the id is stable for the session: the broadcaster keeps it in the session as `ably_guest_client_id`. An auth request from a signed-in user with a broadcast identifier drops the stored id, so the next guest after a logout gets a fresh one.
