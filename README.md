@@ -9,7 +9,7 @@
 
 _[Ably](https://ably.com) is the platform that powers synchronized digital experiences in realtime. Whether attending an event in a virtual venue, receiving realtime financial information, or monitoring live car performance data – consumers simply expect realtime digital experiences as standard. Ably provides a suite of APIs to build, extend, and deliver powerful digital experiences in realtime for more than 250 million devices across 80 countries each month. Organizations like Bloomberg, HubSpot, Verizon, and Hopin depend on Ably’s platform to offload the growing complexity of business-critical realtime data synchronization at global scale. For more information, see the [Ably documentation](https://ably.com/docs)._
 
-This implements ably broadcaster as a independent service provider library for [Laravel](https://laravel.com/) using the [Ably Pub/Sub PHP SDK](https://github.com/ably/ably-pubsub-php) (`ably/pubsub-server`). This library works with the [ably-pubsub-js](https://github.com/ably/ably-pubsub-js) based [ably-laravel-echo](https://github.com/ably-forks/laravel-echo) client framework with enhanced features. This project is the successor to the [pusher-client based ably broadcaster](https://laravel.com/docs/9.x/broadcasting#client-ably).
+This implements ably broadcaster as a independent service provider library for [Laravel](https://laravel.com/) using the [Ably Pub/Sub PHP SDK](https://github.com/ably/ably-pubsub-php) (`ably/pubsub-server`). This library works with the [ably-pubsub-js](https://github.com/ably/ably-pubsub-js) based [ably-laravel-echo](https://github.com/ably-forks/laravel-echo) client framework with enhanced features. This project is the successor to the [pusher-client based ably broadcaster](https://laravel.com/docs/broadcasting#client-ably).
 
 ## Features
 - Native ably-js support.
@@ -256,7 +256,7 @@ window.Echo = new Echo({
 
 <a name="migrate-pusher-to-ably"></a>
 ## Migrating from pusher/pusher-compatible broadcasters
-The Ably Laravel broadcaster works with Laravel's broadcasting API, so you keep your channel authorization callbacks when you migrate from other broadcasters, such as [Pusher](https://laravel.com/docs/9.x/broadcasting#pusher-channels), [Ably with the Pusher adapter](https://laravel.com/docs/9.x/broadcasting#ably), and all [Pusher compatible open source broadcasters](https://laravel.com/docs/9.x/broadcasting#open-source-alternatives). Switch the client to `@ably/laravel-echo` (see [UPDATING.md](UPDATING.md#laravel-built-in-ably-driver)), then follow the steps below.
+The Ably Laravel broadcaster works with Laravel's broadcasting API, so you keep your channel authorization callbacks when you migrate from other broadcasters, such as [Pusher](https://laravel.com/docs/broadcasting#pusher-channels), [Ably with the Pusher adapter](https://laravel.com/docs/broadcasting#ably), and all Pusher-compatible servers such as Soketi. Switch the client to `@ably/laravel-echo` (see [UPDATING.md](UPDATING.md#laravel-built-in-ably-driver)), then follow the steps below.
 
 **1. Leaving a channel**
 
