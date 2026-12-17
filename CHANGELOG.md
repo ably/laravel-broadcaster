@@ -206,7 +206,7 @@ Please refer to [UPDATING.md](UPDATING.md#10x--11) for the full details and the 
 - Add Laravel 10 support [\#25](https://github.com/ably/laravel-broadcaster/pull/25) ([koossaayy](https://github.com/koossaayy))
 - Fix readme clientOptions [\#23](https://github.com/ably/laravel-broadcaster/pull/23) ([sacOO7](https://github.com/sacOO7))
 
-## [v1.0.2](https://github.com/ably/laravel-broadcaster/tree/1.0.2)
+## [v1.0.2](https://github.com/ably/laravel-broadcaster/tree/v1.0.2)
 
 [Full Changelog](https://github.com/ably/laravel-broadcaster/compare/v1.0.1...v1.0.2)
 
@@ -222,7 +222,7 @@ Please refer to [UPDATING.md](UPDATING.md#10x--11) for the full details and the 
 - Remove "socket" key from message data [\#18](https://github.com/ably/laravel-broadcaster/pull/18) ([kwhohasamullet](https://github.com/kwhohasamullet))
 
 
-## [v1.0.1](https://github.com/ably/laravel-broadcaster/tree/1.0.1)
+## [v1.0.1](https://github.com/ably/laravel-broadcaster/tree/v1.0.1)
 
 [Full Changelog](https://github.com/ably/laravel-broadcaster/compare/v1.0.0...v1.0.1)
 
@@ -232,7 +232,7 @@ Please refer to [UPDATING.md](UPDATING.md#10x--11) for the full details and the 
 - Fix ably-echo import in README [\#11](https://github.com/ably/laravel-broadcaster/pull/11) ([sacOO7](https://github.com/sacOO7))
 - Ably-Agent header support [\#7](https://github.com/ably/laravel-broadcaster/pull/7) ([sacOO7](https://github.com/sacOO7))
 
-## [v1.0.0](https://github.com/ably/laravel-broadcaster/tree/1.0.0)
+## [v1.0.0](https://github.com/ably/laravel-broadcaster/tree/v1.0.0)
 
 **Merged pull requests:**
 
