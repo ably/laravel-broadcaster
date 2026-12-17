@@ -301,6 +301,9 @@ i.e. update from [pusher error codes](https://pusher.com/docs/channels/library_a
     })
 ```
 
+**3. Encrypted private channels**
+Not supported. A server event that uses `EncryptedPrivateChannel` is published on an ordinary private channel with its payload unencrypted, and `Echo.encryptedPrivate()` throws. Remove it, or encrypt the payload yourself.
+
 ## Addtional Documentation
 - Current README covers basic ably broadcaster+echo configuration for setting up laravel app and getting it running.
 - Please take a look at [Laravel Broadcasting Doc](https://laravel.com/docs/broadcasting) for more information on broadcasting and receiving events.
