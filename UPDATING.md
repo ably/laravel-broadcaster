@@ -34,7 +34,7 @@ Version 2.0 always gives unauthenticated users (guests) a clientId, with no opti
 
 ### Guest client ids
 
-Every visitor who is not logged in (a guest) gets a clientId. There is nothing to configure, also on Ably accounts billed by monthly active users (MAU).
+Every visitor who is not logged in (a guest) gets a clientId. There is nothing to configure.
 
 - The id has the form `<prefix><random>.<tag>`, for example `guest:AAAAAAAAAAAAAAAAAAAAAA.Frvly-6FIwOMDXRwx1ErFw`. `<random>` is 22 characters, the base64url encoding of 16 random bytes. `<tag>` is a 22-character HMAC of `<random>` made with your API key secret, and the broadcaster recognises its own ids by it.
 - On routes with a session, the id is stable for the session: the broadcaster keeps it in the session as `ably_guest_client_id`. An auth request from a signed-in user with a broadcast identifier drops the stored id, so the next guest after a logout gets a fresh one.
@@ -117,9 +117,9 @@ This package replaces the server broadcaster, including both built-in Ably broad
 
 **Server:**
 
-1. `composer require ably/laravel-broadcaster`
+1. `composer require ably/laravel-broadcaster` (if Composer reports a conflict with `ably/ably-php`, see [Installation](README.md#installation))
 2. Set `BROADCAST_CONNECTION=ably` (`BROADCAST_DRIVER` on Laravel 10 and older) and `ABLY_KEY`. If you already use the built-in `ably` driver, these are already set. Otherwise, see [Setup](README.md#setup). On Laravel 8 to 10 also check that `config/broadcasting.php` has an `ably` connection, see [Laravel 10 and older](README.md#laravel-10-and-older).
-3. Make sure `/broadcasting/auth` is registered, also if you only use public channels: on Laravel 11 and later add `routes/channels.php` to `withRouting` or run `php artisan install:broadcasting`, on Laravel 8 to 10 enable `BroadcastServiceProvider`. See [Setup](README.md#setup) and [Laravel 10 and older](README.md#laravel-10-and-older).
+3. Make sure `/broadcasting/auth` is registered, also if you only use public channels: on Laravel 11 and later add `routes/channels.php` to `withRouting` (not `install:broadcasting` on an app that already broadcasts, see the notes below), on Laravel 8 to 10 enable `BroadcastServiceProvider`. See [Setup](README.md#setup) and [Laravel 10 and older](README.md#laravel-10-and-older).
 4. Run `php artisan config:clear` (or `config:cache` if you cache config). Then check in `php artisan tinker` that `get_class(Broadcast::connection('ably'))` returns `Ably\LaravelBroadcaster\AblyBroadcaster` (use your connection's name). If it does not, see the discovery note below.
 
 **Client:**
@@ -148,7 +148,7 @@ This package replaces the server broadcaster, including both built-in Ably broad
 
 ### Notes
 
-- **Deploy the server and the client together.** An old Pusher-protocol bundle cannot authorize private and presence channels against this broadcaster, and `->toOthers()` fails with a `BroadcastException` for it. Restart queue workers, Horizon and Octane.
+- **Deploy the server and the client together.** An old Pusher-protocol bundle cannot authorize private and presence channels against this broadcaster, and `->toOthers()` fails with a `BroadcastException` for it. Let the queue drain before you switch: a broadcast queued with `->toOthers()` under Pusher or Reverb carries a Pusher socket id, which this broadcaster rejects with `BroadcastException`. Restart queue workers, Horizon and Octane.
 - **`install:broadcasting`** writes `resources/js/echo.js` and installs `laravel-echo` and `pusher-js` (unless `--without-node`). If you run it, replace both as in the client steps. Laravel 12 and later always write `BROADCAST_CONNECTION=<driver>`, and `--ably` also adds `ABLY_PUBLIC_KEY` and `VITE_ABLY_PUBLIC_KEY`. On Laravel 11, its Reverb offer can change `BROADCAST_CONNECTION`.
 - **If discovery fails** (for example, the package is in `extra.laravel.dont-discover`, or `bootstrap/cache/packages.php` is stale after `composer install --no-scripts`), Laravel falls back to its built-in driver. On Laravel 13.41 and later this is silent. Remove the package from `dont-discover` (or register the provider yourself: `bootstrap/providers.php` on Laravel 11+, `config/app.php` `providers` before), run `php artisan package:discover`, then repeat the tinker check.
 
@@ -165,7 +165,7 @@ For the client side (`@ably/laravel-echo`), see the [Echo UPDATING.md](https://g
 ### Steps
 
 1. **Network / firewall first:** allow the new hosts, see [Network requirements](#network-requirements).
-2. Update: `composer update ably/laravel-broadcaster`. If your `composer.json` pins `1.0.*` or `~1.0.0` (e.g. after the rollback below), run `composer require ably/laravel-broadcaster:^1.1` instead. Add `-W` only if `rybakit/msgpack` 0.10/0.11 is locked (`ably/pubsub-server` currently constrains it to 0.9.x); `composer why-not ably/laravel-broadcaster 1.1.0` shows what blocks the update.
+2. Update: `composer update ably/laravel-broadcaster`. If your `composer.json` pins `1.0.*` or `~1.0.0` (e.g. after the rollback below), run `composer require ably/laravel-broadcaster:^1.1` instead. `ably/pubsub-server` 2.0.2 allows `rybakit/msgpack` `>=0.9.1 <0.12`, so 64-bit PHP 8.2+ gets 0.11.x and PHP 8.1 gets 0.9.2. If 0.12 or later is locked, update both packages, for example `composer update ably/laravel-broadcaster ably/pubsub-server rybakit/msgpack` (or add `-W` to `composer require`); `composer why-not ably/laravel-broadcaster 1.1.0` shows what blocks the update.
 3. Keep `ABLY_KEY` set, see [Requirements](#requirements-and-client-options).
 4. Optional: add the new config lines, see [New config keys](#new-config-keys). On an MAU-billed Ably account this is required, see [MAU-billed Ably accounts](#mau-billed-ably-accounts). **Upgrade `@ably/laravel-echo` to 1.1 or later, and rebuild and deploy your assets (step 5), before setting `ABLY_MAU_ACCOUNT=true`.**
 5. Client side: run `npm install @ably/laravel-echo@^1.1` and rebuild assets (the `ably` package and `window.Ably` are no longer needed). `broadcast(...)->toOthers()` needs `@ably/laravel-echo` >= 1.0.6, and ably-js <= 1.2.35 is sunset. Installing and building needs Node.js 22 or later, see the [Echo UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/HEAD/UPDATING.md#requirements).

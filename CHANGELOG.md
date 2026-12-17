@@ -10,7 +10,7 @@ In 1.1, a visitor who was not logged in got a client id only when `ABLY_MAU_ACCO
 
 2.0 works only with `@ably/laravel-echo` v2. Upgrade both together, and do not mix versions. The PHP and Laravel requirements are the same as in 1.1 (PHP 8.1 or later, Laravel 8 or later).
 
-Please refer to [UPDATING.md](UPDATING.md#upgrading-to-20) for the full details and the upgrade steps. Below is an overview of the main changes.
+Please refer to [UPDATING.md](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#upgrading-to-20) for the full details and the upgrade steps. Below is an overview of the main changes.
 
 ### Before you upgrade
 
@@ -18,7 +18,7 @@ Please refer to [UPDATING.md](UPDATING.md#upgrading-to-20) for the full details 
 2. **Install with `composer require ably/laravel-broadcaster:^2.0`.** A `^1.1` constraint never installs 2.0. Then rebuild and deploy your assets, and restart queue workers, Horizon and Octane. [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
 3. **Remove `ABLY_MAU_ACCOUNT` and the `mau_account` line** from `.env` and from the `ably` connection in `config/broadcasting.php`. If you leave them, they are ignored, with no error and no warning. [\#85](https://github.com/ably/laravel-broadcaster/pull/85)
 4. **Check code that depends on a `null` guest client id.** See below. [\#85](https://github.com/ably/laravel-broadcaster/pull/85)
-5. **On a MAU-billed Ably account, expect each guest id to count as one monthly active user.** A returning visitor can get a new id, for example on a route without a session when it has no valid token, so one visitor can count more than once. See [Guest client ids](UPDATING.md#guest-client-ids) for when an id stays stable. On accounts billed by peak connections, no effect is expected. [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
+5. **On a MAU-billed Ably account, expect each guest id to count as one monthly active user.** A returning visitor can get a new id, for example on a route without a session when it has no valid token, so one visitor can count more than once. See [Guest client ids](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#guest-client-ids) for when an id stays stable. On accounts billed by peak connections, no effect is expected. [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
 
 ### Guest client ids are always on
 
@@ -40,7 +40,7 @@ Please refer to [UPDATING.md](UPDATING.md#upgrading-to-20) for the full details 
 
 ### Docs
 
-- UPDATING has a new [Upgrading to 2.0](UPDATING.md#upgrading-to-20) guide, which also covers going from 1.0.x, and a [Guest client ids](UPDATING.md#guest-client-ids) section. [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
+- UPDATING has a new [Upgrading to 2.0](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#upgrading-to-20) guide, which also covers going from 1.0.x, and a [Guest client ids](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#guest-client-ids) section. [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
 - The README now requires Echo v2, installs `@ably/laravel-echo@^2`, and points users of 1.x to the upgrade guide. The guest client id section was rewritten. [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
 - The README setup is split into Laravel 11 or later and Laravel 10 or older, and the guide explains how this package replaces Laravel's built-in `ably` driver and how `toOthers()` uses the `X-Socket-ID` header. These come from a docs change that was merged to `main` after 1.1.1 and is in 2.0. [\#84](https://github.com/ably/laravel-broadcaster/pull/84)
 
@@ -76,38 +76,38 @@ On an Ably account with MAU pricing, 1.0.x does not work. Ably rejects the reque
 
 The release also fixes two problems that affect every account. A renewed connection token came back unchanged, so the client kept asking for a new one and Ably finally disconnected it with error 40142. And a new identity could keep the previous user's private and presence channel access until that user's token expired.
 
-1.0.x stays available for apps that cannot upgrade yet. It receives critical fixes until about October 2027. It works on accounts without MAU pricing and is rejected on MAU accounts. Composer keeps apps on PHP below 8.1, or on Laravel 6 or 7, on 1.0.x. To stay on it, or to roll back, see [Staying on 1.0.x](UPDATING.md#staying-on-10x).
+1.0.x stays available for apps that cannot upgrade yet. It receives critical fixes until about October 2027. It works on accounts without MAU pricing and is rejected on MAU accounts. Composer keeps apps on PHP below 8.1, or on Laravel 6 or 7, on 1.0.x. To stay on it, or to roll back, see [Staying on 1.0.x](https://github.com/ably/laravel-broadcaster/blob/v1.1.0/UPDATING.md#staying-on-10x).
 
-Please refer to [UPDATING.md](UPDATING.md#10x--11) for the full details and the upgrade steps. Below is an overview of the main changes.
+Please refer to [UPDATING.md](https://github.com/ably/laravel-broadcaster/blob/v1.1.0/UPDATING.md#10x--110) for the full details and the upgrade steps. Below is an overview of the main changes.
 
 ### Before you upgrade
 
 1. **Allow the new Ably hosts** in your egress firewall and proxy: `*.realtime.ably.net` and `*.fallback.ably-realtime.com`. If you do not, publishing fails with a `BroadcastException`. [\#71](https://github.com/ably/laravel-broadcaster/pull/71)
 2. **Check your versions.** You need PHP 8.1 or later and Laravel 8 or later. On older versions, Composer keeps you on 1.0.x. [\#71](https://github.com/ably/laravel-broadcaster/pull/71)
 3. **Keep `ABLY_KEY` set.** A missing or empty key now fails with Ably error 40103. [\#72](https://github.com/ably/laravel-broadcaster/pull/72)
-4. **Upgrade the Echo client, `@ably/laravel-echo`, to 1.1.0, and rebuild and deploy your assets, before enabling `ABLY_MAU_ACCOUNT`.** With the flag on and an older Echo, in-page login and other open tabs fail. See [Steps](UPDATING.md#steps).
+4. **Upgrade the Echo client, `@ably/laravel-echo`, to 1.1.0, and rebuild and deploy your assets, before enabling `ABLY_MAU_ACCOUNT`.** With the flag on and an older Echo, in-page login and other open tabs fail. See [Steps](https://github.com/ably/laravel-broadcaster/blob/v1.1.0/UPDATING.md#steps).
 5. **On an MAU-billed account**, add the new config lines and set `ABLY_MAU_ACCOUNT=true`, see below. If you do not, guests cannot connect (error 40161).
-6. **Update with Composer, then restart.** Run `composer update ably/laravel-broadcaster`. If your `composer.json` pins `1.0.*`, run `composer require ably/laravel-broadcaster:^1.1` instead. After you deploy, restart queue workers, Horizon and Octane. If you construct `AblyBroadcaster` yourself or reference `Ably\…` classes, see steps 6, 7 and 9 in [Steps](UPDATING.md#steps). [\#71](https://github.com/ably/laravel-broadcaster/pull/71)
+6. **Update with Composer, then restart.** Run `composer update ably/laravel-broadcaster`. If your `composer.json` pins `1.0.*`, run `composer require ably/laravel-broadcaster:^1.1` instead. After you deploy, restart queue workers, Horizon and Octane. If you construct `AblyBroadcaster` yourself or reference `Ably\…` classes, see steps 6, 7 and 9 in [Steps](https://github.com/ably/laravel-broadcaster/blob/v1.1.0/UPDATING.md#steps). [\#71](https://github.com/ably/laravel-broadcaster/pull/71)
 
 ### MAU-billed accounts and guest client ids
 
 - Visitors who are not logged in can now connect on an MAU-billed account. Set `ABLY_MAU_ACCOUNT=true` (config `mau_account`, default `false`) and each guest gets a stable guest client id instead of `null`. Each guest counts as one monthly active user. Guests can only use public channels. [\#72](https://github.com/ably/laravel-broadcaster/pull/72)
 - Add the flag on MAU-billed accounts. On other accounts it is optional. With the flag off, guests keep a `null` client id, as in 1.0.x.
-- **Logout without a page reload.** With `ABLY_MAU_ACCOUNT=true` and `@ably/laravel-echo` 1.1.0, the user is moved to a fresh guest id at the next token renewal instead of ending with a failed connection. Without the flag, a logged-out user has no client id and an MAU account rejects them (error 40161). Until the renewal, the page keeps the old user's private and presence access, so call `Echo.connect()` or `Echo.disconnect()` when the user logs out. See [Logout without a page reload](UPDATING.md#logout-without-a-page-reload).
+- **Logout without a page reload.** With `ABLY_MAU_ACCOUNT=true` and `@ably/laravel-echo` 1.1.0, the user is moved to a fresh guest id at the next token renewal instead of ending with a failed connection. Without the flag, a logged-out user has no client id and an MAU account rejects them (error 40161). Until the renewal, the page keeps the old user's private and presence access, so call `Echo.connect()` or `Echo.disconnect()` when the user logs out. See [Logout without a page reload](https://github.com/ably/laravel-broadcaster/blob/v1.1.0/UPDATING.md#logout-without-a-page-reload).
 - `ABLY_GUEST_ID_PREFIX` (config `guest_id_prefix`, default `guest:`) sets the visible start of a guest id. A real user id that starts with the prefix is not affected.
-- **Add these lines to the `ably` connection in `config/broadcasting.php`.** The package ships no config file, so `ABLY_MAU_ACCOUNT` and `ABLY_GUEST_ID_PREFIX` in `.env` do nothing until you do. Without the lines, your app keeps the 1.0.x behaviour, and a test covers this. See [New config keys](UPDATING.md#new-config-keys). [\#74](https://github.com/ably/laravel-broadcaster/pull/74)
+- **Add these lines to the `ably` connection in `config/broadcasting.php`.** The package ships no config file, so `ABLY_MAU_ACCOUNT` and `ABLY_GUEST_ID_PREFIX` in `.env` do nothing until you do. Without the lines, your app keeps the 1.0.x behaviour, and a test covers this. See [New config keys](https://github.com/ably/laravel-broadcaster/blob/v1.1.0/UPDATING.md#new-config-keys). [\#74](https://github.com/ably/laravel-broadcaster/pull/74)
   ```php
   'mau_account' => env('ABLY_MAU_ACCOUNT', false),
   'guest_id_prefix' => env('ABLY_GUEST_ID_PREFIX', 'guest:'),
   ```
-- More detail, a way to use your own guest ids, and the Ably error codes are in [MAU-billed Ably accounts](UPDATING.md#mau-billed-ably-accounts).
+- More detail, a way to use your own guest ids, and the Ably error codes are in [MAU-billed Ably accounts](https://github.com/ably/laravel-broadcaster/blob/v1.1.0/UPDATING.md#mau-billed-ably-accounts).
 
 ### Safer channel access
 
 - **Security fix:** a new identity no longer inherits the previous user's private and presence channel access. Before, after a logout or when another user signed in, the new identity could keep that access until the old token expired. Now it starts with public channels plus the channel being authorized. [\#72](https://github.com/ably/laravel-broadcaster/pull/72)
 - A renewed token keeps only the private and presence channels that `routes/channels.php` still allows for the user. A channel you revoke is dropped at the next renewal. A forged, expired or malformed token does not keep any channel access. [\#73](https://github.com/ably/laravel-broadcaster/pull/73)
-- If your private channels use a guard other than the default one, add that guard to the broadcast route. If you do not, each renewal briefly makes those users guests (or users with no client id when `ABLY_MAU_ACCOUNT` is off). See [Behaviour changes](UPDATING.md#behaviour-changes).
-- **Check your channel route patterns.** The requested channel name is used as given for the Ably permission. A route such as `{name}` accepts `private:*`, which grants access to every channel under that prefix. Constrain route parameters in `routes/channels.php`. See [Behaviour changes](UPDATING.md#behaviour-changes). [\#73](https://github.com/ably/laravel-broadcaster/pull/73)
+- If your private channels use a guard other than the default one, add that guard to the broadcast route. If you do not, each renewal briefly makes those users guests (or users with no client id when `ABLY_MAU_ACCOUNT` is off). See [Behaviour changes](https://github.com/ably/laravel-broadcaster/blob/v1.1.0/UPDATING.md#behaviour-changes).
+- **Check your channel route patterns.** The requested channel name is used as given for the Ably permission. A route such as `{name}` accepts `private:*`, which grants access to every channel under that prefix. Constrain route parameters in `routes/channels.php`. See [Behaviour changes](https://github.com/ably/laravel-broadcaster/blob/v1.1.0/UPDATING.md#behaviour-changes). [\#73](https://github.com/ably/laravel-broadcaster/pull/73)
 
 ### Fewer auth requests and no forced reconnect
 
@@ -116,10 +116,10 @@ Please refer to [UPDATING.md](UPDATING.md#10x--11) for the full details and the 
 
 ### Other changes to know about
 
-- `useTokenAuth` is now ignored. The broadcaster always signs in to Ably with `ABLY_KEY`, because on MAU accounts Ably rejects server tokens that are not marked as coming from a server (error 40167). See [Requirements and client options](UPDATING.md#requirements-and-client-options). [\#72](https://github.com/ably/laravel-broadcaster/pull/72)
+- `useTokenAuth` is now ignored. The broadcaster always signs in to Ably with `ABLY_KEY`, because on MAU accounts Ably rejects server tokens that are not marked as coming from a server (error 40167). See [Requirements and client options](https://github.com/ably/laravel-broadcaster/blob/v1.1.0/UPDATING.md#requirements-and-client-options). [\#72](https://github.com/ably/laravel-broadcaster/pull/72)
 - If you set the client options `environment` or `restHost`, switch to `endpoint`. The new client does not read the old options. [\#71](https://github.com/ably/laravel-broadcaster/pull/71)
-- If you use `Ably\AblyRest` yourself, `ably/ably-php` is no longer installed for you. See step 8 in [Steps](UPDATING.md#steps). [\#71](https://github.com/ably/laravel-broadcaster/pull/71)
-- The new hosts are `main.realtime.ably.net`, with fallbacks on `main.[a-e].fallback.ably-realtime.com`. See [Network requirements](UPDATING.md#network-requirements). [\#71](https://github.com/ably/laravel-broadcaster/pull/71)
+- If you use `Ably\AblyRest` yourself, `ably/ably-php` is no longer installed for you. See step 8 in [Steps](https://github.com/ably/laravel-broadcaster/blob/v1.1.0/UPDATING.md#steps). [\#71](https://github.com/ably/laravel-broadcaster/pull/71)
+- The new hosts are `main.realtime.ably.net`, with fallbacks on `main.[a-e].fallback.ably-realtime.com`. See [Network requirements](https://github.com/ably/laravel-broadcaster/blob/v1.1.0/UPDATING.md#network-requirements). [\#71](https://github.com/ably/laravel-broadcaster/pull/71)
 
 ## [v1.0.8](https://github.com/ably/laravel-broadcaster/tree/v1.0.8)
 
@@ -206,7 +206,7 @@ Please refer to [UPDATING.md](UPDATING.md#10x--11) for the full details and the 
 - Add Laravel 10 support [\#25](https://github.com/ably/laravel-broadcaster/pull/25) ([koossaayy](https://github.com/koossaayy))
 - Fix readme clientOptions [\#23](https://github.com/ably/laravel-broadcaster/pull/23) ([sacOO7](https://github.com/sacOO7))
 
-## [v1.0.2](https://github.com/ably/laravel-broadcaster/tree/1.0.2)
+## [v1.0.2](https://github.com/ably/laravel-broadcaster/tree/v1.0.2)
 
 [Full Changelog](https://github.com/ably/laravel-broadcaster/compare/v1.0.1...v1.0.2)
 
@@ -222,7 +222,7 @@ Please refer to [UPDATING.md](UPDATING.md#10x--11) for the full details and the 
 - Remove "socket" key from message data [\#18](https://github.com/ably/laravel-broadcaster/pull/18) ([kwhohasamullet](https://github.com/kwhohasamullet))
 
 
-## [v1.0.1](https://github.com/ably/laravel-broadcaster/tree/1.0.1)
+## [v1.0.1](https://github.com/ably/laravel-broadcaster/tree/v1.0.1)
 
 [Full Changelog](https://github.com/ably/laravel-broadcaster/compare/v1.0.0...v1.0.1)
 
@@ -232,7 +232,7 @@ Please refer to [UPDATING.md](UPDATING.md#10x--11) for the full details and the 
 - Fix ably-echo import in README [\#11](https://github.com/ably/laravel-broadcaster/pull/11) ([sacOO7](https://github.com/sacOO7))
 - Ably-Agent header support [\#7](https://github.com/ably/laravel-broadcaster/pull/7) ([sacOO7](https://github.com/sacOO7))
 
-## [v1.0.0](https://github.com/ably/laravel-broadcaster/tree/1.0.0)
+## [v1.0.0](https://github.com/ably/laravel-broadcaster/tree/v1.0.0)
 
 **Merged pull requests:**
 
