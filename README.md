@@ -1,5 +1,5 @@
 
-![Ably Laravel Broadcaster Header](/images/Laravel-broadcaster-SDK-github.png)
+![Ably Laravel Broadcaster Header](https://raw.githubusercontent.com/ably/laravel-broadcaster/main/images/Laravel-broadcaster-SDK-github.png)
 
 [![Latest Stable Version](https://poser.pugx.org/ably/laravel-broadcaster/v/stable)](https://packagist.org/packages/ably/laravel-broadcaster)
 [![Total Downloads](https://poser.pugx.org/ably/laravel-broadcaster/downloads)](https://packagist.org/packages/ably/laravel-broadcaster)
@@ -9,7 +9,7 @@
 
 _[Ably](https://ably.com) is the platform that powers synchronized digital experiences in realtime. Whether attending an event in a virtual venue, receiving realtime financial information, or monitoring live car performance data – consumers simply expect realtime digital experiences as standard. Ably provides a suite of APIs to build, extend, and deliver powerful digital experiences in realtime for more than 250 million devices across 80 countries each month. Organizations like Bloomberg, HubSpot, Verizon, and Hopin depend on Ably’s platform to offload the growing complexity of business-critical realtime data synchronization at global scale. For more information, see the [Ably documentation](https://ably.com/docs)._
 
-This implements ably broadcaster as a independent service provider library for [Laravel](https://laravel.com/) using the [Ably Pub/Sub PHP SDK](https://github.com/ably/ably-pubsub-php) (`ably/pubsub-server`). This library works with the [ably-js](https://github.com/ably/ably-js) based [ably-laravel-echo](https://github.com/ably-forks/laravel-echo) client framework with enhanced features. This project is the successor to the [pusher-client based ably broadcaster](https://laravel.com/docs/9.x/broadcasting#client-ably).
+This implements ably broadcaster as a independent service provider library for [Laravel](https://laravel.com/) using the [Ably Pub/Sub PHP SDK](https://github.com/ably/ably-pubsub-php) (`ably/pubsub-server`). This library works with the [ably-pubsub-js](https://github.com/ably/ably-pubsub-js) based [ably-laravel-echo](https://github.com/ably-forks/laravel-echo) client framework with enhanced features. This project is the successor to the [pusher-client based ably broadcaster](https://laravel.com/docs/9.x/broadcasting#client-ably).
 
 ## Features
 - Native ably-js support.
@@ -89,7 +89,7 @@ Broadcast::channel('orders.{orderId}', fn ($user, int $orderId) => $user->id ===
         App\Providers\EventServiceProvider::class,
 </pre>
 
-- If your `config/broadcasting.php` has no `ably` connection (skeletons before v8.4.3, or apps upgraded from Laravel 6 or 7), add it to the `connections` array. See the [Laravel docs](https://laravel.com/docs/broadcasting#configuration).
+- If your `config/broadcasting.php` has no `ably` connection (skeletons before v8.4.3, or apps upgraded from Laravel 6 or 7), add it to the `connections` array. See the [Laravel docs](https://laravel.com/docs/broadcasting#server-side-installation).
 
   ```php
   'ably' => [
@@ -107,7 +107,7 @@ Finally, you are ready to install and configure [Ably Laravel Echo](https://gith
 
 ## Using Laravel Echo on client-side
 
-[Ably Laravel Echo](https://github.com/ably-forks/echo/) is a JavaScript library that makes it painless to subscribe to channels and listen for events broadcast by your server-side broadcasting driver. Ably is maintaining a fork of the official laravel-echo module which uses the official Ably device SDK, [`@ably/pubsub-device`](https://github.com/ably/ably-js), and brings it as its own dependency when you install it:
+[Ably Laravel Echo](https://github.com/ably-forks/laravel-echo) is a JavaScript library that makes it painless to subscribe to channels and listen for events broadcast by your server-side broadcasting driver. Ably is maintaining a fork of the official laravel-echo module which uses the official Ably device SDK, [`@ably/pubsub-device`](https://github.com/ably/ably-pubsub-js), and brings it as its own dependency when you install it:
 ```
 npm install @ably/laravel-echo@^2
 ```
@@ -216,7 +216,7 @@ npm run dev
 ```
 
 **6. Connect through a custom domain, a dedicated cluster or the sandbox. Default: the `main` endpoint**
-- Use the Ably `endpoint` client option to connect through a custom domain (CNAME) or a dedicated or regional cluster set up by Ably for your account, or to use the Ably sandbox in tests. See [Ably platform customization](https://ably.com/docs/platform-customization).
+- Use the Ably `endpoint` client option to connect through a custom domain (CNAME) or a dedicated or regional cluster set up by Ably for your account, or to use the Ably sandbox in tests. See [Ably platform customization](https://ably.com/docs/platform/account/enterprise-customization).
 - Set `ABLY_ENDPOINT` in **.env** file. An unset or empty value uses the default `main` endpoint.
 ```dotenv
     # Only set this when Ably has given you a custom domain or cluster. Pick one:
@@ -318,7 +318,7 @@ i.e. update from [pusher error codes](https://pusher.com/docs/channels/library_a
 composer test
 ```
 - Integration tested using [ably sandbox](https://ably.com/docs/client-lib-development-guide/test-api).
-- Integration tests available at [ably-laravel-echo](https://github.com/ably-forks/laravel-echo/tree/master/tests/ably) repository.
+- Integration tests available at [ably-laravel-echo](https://github.com/ably-forks/laravel-echo/tree/HEAD/tests/ably) repository.
 
 
 ## Changelog
@@ -333,7 +333,7 @@ Please see [CHANGELOG](CHANGELOG.md) for more information what has changed recen
 5. Create a new Pull Request
 
 ## Release Process
-This library uses [semantic versioning](http://semver.org/). For each release, the following needs to be done:
+This library uses [semantic versioning](https://semver.org/). For each release, the following needs to be done:
 
 1. Create a new branch for the release, named like `release/2.0.0` (where `2.0.0` is what you're releasing, being the new version). Critical fixes for `1.x` go to the `1.x` branch.
 2. Update the lib version in `src/AblyBroadcaster.php`.
