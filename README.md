@@ -37,6 +37,8 @@ You can install the package via composer
 composer require ably/laravel-broadcaster
 ```
 
+> **Composer reports a conflict with `ably/ably-php`?** This package uses `ably/pubsub-server`, the same SDK that `ably/ably-php` 2.x publishes under its new name. Run `composer remove ably/ably-php` first, then require this package.
+
 > **Upgrading from 1.x?** See [UPDATING.md](UPDATING.md#upgrading-to-20).
 
 ## Setup
