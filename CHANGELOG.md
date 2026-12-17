@@ -14,11 +14,11 @@ Please refer to [UPDATING.md](UPDATING.md#upgrading-to-20) for the full details 
 
 ### Before you upgrade
 
-1. **Upgrade `@ably/laravel-echo` to v2 in the same release.** Echo 1.x with broadcaster 2.x is not supported. For example, with Echo 1.0.x an in-page login fails until the page is reloaded, and other open tabs fail with error 40102 at their next token renewal. [\#85](https://github.com/ably/laravel-broadcaster/pull/85) [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
+1. **Upgrade `@ably/laravel-echo` to v2 in the same release.** Echo 1.x with broadcaster 2.x is not supported. For example, with Echo 1.0.x an in-page login fails until the page is reloaded, and other open tabs fail with error 40102 at their next token renewal. Tabs opened before the deploy keep running the old Echo until they are reloaded, so they can still hit these failures: ask users to reload them. [\#85](https://github.com/ably/laravel-broadcaster/pull/85) [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
 2. **Install with `composer require ably/laravel-broadcaster:^2.0`.** A `^1.1` constraint never installs 2.0. Then rebuild and deploy your assets, and restart queue workers, Horizon and Octane. [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
 3. **Remove `ABLY_MAU_ACCOUNT` and the `mau_account` line** from `.env` and from the `ably` connection in `config/broadcasting.php`. If you leave them, they are ignored, with no error and no warning. [\#85](https://github.com/ably/laravel-broadcaster/pull/85)
 4. **Check code that depends on a `null` guest client id.** See below. [\#85](https://github.com/ably/laravel-broadcaster/pull/85)
-5. **On a MAU-billed Ably account, expect each guest to count as one monthly active user.** On accounts billed by peak connections, no effect is expected. [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
+5. **On a MAU-billed Ably account, expect each guest id to count as one monthly active user.** A returning visitor can get a new id, for example on a route without a session when it has no valid token, so one visitor can count more than once. See [Guest client ids](UPDATING.md#guest-client-ids) for when an id stays stable. On accounts billed by peak connections, no effect is expected. [\#87](https://github.com/ably/laravel-broadcaster/pull/87)
 
 ### Guest client ids are always on
 

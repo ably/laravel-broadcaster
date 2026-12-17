@@ -11,8 +11,6 @@ _[Ably](https://ably.com) is the platform that powers synchronized digital exper
 
 This implements ably broadcaster as a independent service provider library for [Laravel](https://laravel.com/) using the [Ably Pub/Sub PHP SDK](https://github.com/ably/ably-pubsub-php) (`ably/pubsub-server`). This library works with the [ably-js](https://github.com/ably/ably-js) based [ably-laravel-echo](https://github.com/ably-forks/laravel-echo) client framework with enhanced features. This project is the successor to the [pusher-client based ably broadcaster](https://laravel.com/docs/9.x/broadcasting#client-ably).
 
-> Requires `@ably/laravel-echo` 2.x (use Echo 1.x with broadcaster 1.x).
-
 ## Features
 - Native ably-js support.
 - Low latency for client-events.
@@ -29,6 +27,7 @@ This implements ably broadcaster as a independent service provider library for [
 1. PHP version >= 8.1
 2. Laravel version >= 8.0
 - On PHP 7.2 – 8.0 or Laravel 6 / 7, use `ably/laravel-broadcaster` 1.0.x, see [UPDATING.md](UPDATING.md#staying-on-10x).
+3. [Ably Laravel Echo](https://github.com/ably-forks/laravel-echo) >= 2.0
 
 ## Installation
 
@@ -201,8 +200,20 @@ npm run dev
         ],
 ```
 
-**5. Guest clientIds (always on)**
-- Every guest (a visitor who is not logged in) gets a clientId, with nothing to configure, also on Ably accounts billed by monthly active users (MAU). To change the prefix or use your own id scheme, see [UPDATING.md](UPDATING.md#guest-client-ids).
+**5. Guest clientIds. Default prefix: `guest:`**
+- Every guest (a visitor who is not logged in) gets a clientId. To use your own id scheme, see [UPDATING.md](UPDATING.md#guest-client-ids).
+- To change the prefix, set `ABLY_GUEST_ID_PREFIX` in **.env** file.
+```dotenv
+    ABLY_GUEST_ID_PREFIX=visitor-
+```
+- Update ably section under `config/broadcasting.php` with
+```php
+        'ably' => [
+            'driver' => 'ably',
+            'key' => env('ABLY_KEY'),
+            'guest_id_prefix' => env('ABLY_GUEST_ID_PREFIX', 'guest:')
+        ],
+```
 
 **6. Connect through a custom domain, a dedicated cluster or the sandbox. Default: the `main` endpoint**
 - Use the Ably `endpoint` client option to connect through a custom domain (CNAME) or a dedicated or regional cluster set up by Ably for your account, or to use the Ably sandbox in tests. See [Ably platform customization](https://ably.com/docs/platform-customization).
@@ -229,7 +240,7 @@ npm run dev
         ],
 ```
 - Other keys of the `ably` connection are passed through to the Ably client as client options. See [UPDATING.md](UPDATING.md#requirements-and-client-options) for more information.
-- Use the same `endpoint` (and `fallbackHosts`, if any) on both sides. This needs `@ably/laravel-echo` 1.1.0 or later: Echo 1.0.x ignores `endpoint`, so the browser keeps connecting to the default Ably endpoint while the server uses yours. Pass `endpoint` to Echo from the `VITE_ABLY_ENDPOINT` variable above:
+- Use the same `endpoint` (and `fallbackHosts`, if any) on both sides. Pass `endpoint` to Echo from the `VITE_ABLY_ENDPOINT` variable above:
 ```js
 window.Echo = new Echo({
     broadcaster: 'ably',
@@ -324,17 +335,17 @@ Please see [CHANGELOG](CHANGELOG.md) for more information what has changed recen
 ## Release Process
 This library uses [semantic versioning](http://semver.org/). For each release, the following needs to be done:
 
-1. Create a new branch for the release, named like `release/1.1.0` (where `1.1.0` is what you're releasing, being the new version). Critical fixes for 1.0.x go to the `1.0.x` branch.
+1. Create a new branch for the release, named like `release/2.0.0` (where `2.0.0` is what you're releasing, being the new version). Critical fixes for `1.x` go to the `1.x` branch.
 2. Update the lib version in `src/AblyBroadcaster.php`.
 3. Run [`github_changelog_generator`](https://github.com/github-changelog-generator/github-changelog-generator) to automate the update of the [CHANGELOG.md](CHANGELOG.md). This may require some manual intervention, both in terms of how the command is run and how the change log file is modified. Your mileage may vary:
-  - The command you will need to run will look something like this: `github_changelog_generator -u ably -p laravel-broadcaster --since-tag v1.0.6 --output delta.md --token $GITHUB_TOKEN_WITH_REPO_ACCESS`. Generate token [here](https://github.com/settings/tokens/new?description=GitHub%20Changelog%20Generator%20token).
+  - The command you will need to run will look something like this: `github_changelog_generator -u ably -p laravel-broadcaster --since-tag v2.0.0 --output delta.md --token $GITHUB_TOKEN_WITH_REPO_ACCESS`. Generate token [here](https://github.com/settings/tokens/new?description=GitHub%20Changelog%20Generator%20token).
   - Using the command above, `--output delta.md` writes changes made after `--since-tag` to a new file.
   - The contents of that new file (`delta.md`) then need to be manually inserted at the top of the `CHANGELOG.md`, changing the "Unreleased" heading and linking with the current version numbers.
   - Also ensure that the "Full Changelog" link points to the new version tag instead of the `HEAD`.
 4. Commit generated [CHANGELOG.md](./CHANGELOG.md) file.
 5. Make a PR against `main`.
 6. Once the PR is approved, merge it into `main`.
-7. Add a tag and push it to origin - e.g.: `git tag v1.0.6 && git push origin v1.0.6`. For 1.1, publish `@ably/laravel-echo` 1.1 first (or together with this release).
+7. Add a tag and push it to origin - e.g.: `git tag v2.0.0 && git push origin v2.0.0`.
 8. Visit https://github.com/ably/laravel-broadcaster/tags and add release notes for the release including links to the changelog entry.
 9. Visit https://packagist.org/packages/ably/laravel-broadcaster, log in to Packagist, and click the "Update" button.
 10. Create the entry on the [Ably Changelog](https://changelog.ably.com/) (via [headwayapp](https://headwayapp.co/))
