@@ -28,7 +28,7 @@ Version 2.0 always gives unauthenticated users (guests) a clientId, with no opti
     - a resolver registered with `AblyBroadcaster::resolveGuestClientIdUsing()`, which is now called for **every** guest (in 1.1 only when `ABLY_MAU_ACCOUNT` was on). Its id must be stable across calls and namespaced, see [Guest client ids](#guest-client-ids);
     - billing: on an Ably account billed by monthly active users (MAU), each guest id counts as one monthly active user (see [Guest client ids](#guest-client-ids)). On accounts billed by peak connections, no effect is expected.
 5. **Deploy and restart:** rebuild your assets, deploy them in the same release as the server, then restart queue workers, Horizon and Octane.
-6. **Verify:** open the site logged out. The Ably connection should succeed with a guest clientId. If it fails, see [Things to know in 2.0](#things-to-know-in-20) (40161 and the built-in driver).
+6. **Verify:** open the site logged out. The Ably connection should succeed with a guest clientId. If it fails, see [Things to know in 2.0](#things-to-know-in-20) (40169 and the built-in driver).
 
 <a id="guest-client-ids"></a>
 
@@ -89,8 +89,8 @@ This example needs a session on the auth route.
 
 - **The `ably` driver is this package's.** If its service provider is not registered, or the broadcaster is resolved before it boots, Laravel uses its built-in Pusher-protocol driver instead, silently on Laravel 13.41 and later. See [Laravel's built-in `ably` driver](#laravel-built-in-ably-driver).
 - **`->toOthers()` works as in 1.1.1.** See [Behaviour changes](#behaviour-changes) for how it uses the `X-Socket-ID` header that `@ably/laravel-echo` sends, and when it fails with `BroadcastException`.
-- **MAU-billed accounts.** A connection without a clientId is rejected with 40161. With 2.0 this only happens when the token does not come from this broadcaster. Echo v2 logs this hint, after its prefix `@ably/laravel-echo: the Ably connection failed (40161: …).`:
-  > Your Ably account requires an identified client on every connection (MAU billing), but this connection has no clientId. Use laravel-broadcaster v2, which always issues guest client ids, or make sure your auth endpoint returns a token with a clientId.
+- **MAU-billed accounts.** A connection without a clientId is rejected with 40169. With 2.0 this only happens when the token does not come from this broadcaster. Echo v2 logs this hint, after its prefix `@ably/laravel-echo: the Ably connection failed (40169: …).`:
+  > Your Ably account uses MAU pricing, which requires every client on an end user's device to have a clientId, but this connection has none. Use laravel-broadcaster v2, which always issues guest client ids, or make sure your auth endpoint returns a token with a clientId.
 
 <a id="staying-on-1x"></a>
 
@@ -212,9 +212,10 @@ Ably accounts with MAU pricing only accept identified clients, and only SDKs tha
 
 | Ably error | Status | When it is returned |
 |---|---|---|
-| 40161 | 401 | A device connection has no clientId (`null`), or the wildcard `*`. This is what an unauthenticated visitor, or a user who has just logged out, gets by default. |
+| 40169 | 401 | A device connection has no clientId (`null`), or the wildcard `*`. This is what an unauthenticated visitor, or a user who has just logged out, gets by default. |
+| 40161 | 401 | A channel with the per-channel Identified rule refused a client without a clientId. This is separate from the MAU rejection above. |
 | 40167 | 401 | A server client authenticates with a token that lacks the signed `x-ably-clientType: server` claim. |
-| 40168 | 400 | The SDK does not declare its side, e.g. the `ably` (ably-js) package. Use `@ably/laravel-echo` >= 1.1, which uses `@ably/pubsub-device`. |
+| 40168 | 400 | SDK version not compatible with MAU pricing, e.g. the `ably` (ably-js) package. Use `@ably/laravel-echo` >= 1.1, which uses `@ably/pubsub-device`. |
 
 Version 1.0.x is rejected on MAU-billed accounts. `ABLY_MAU_ACCOUNT` makes the broadcaster issue a guest clientId to each unauthenticated user. It is required on MAU-billed accounts, and you may enable it on other accounts too.
 
@@ -283,7 +284,7 @@ Other open tabs switch to the new identity at their next token renewal, which is
 
 #### If the flag is off on an MAU-billed account
 
-If `ABLY_MAU_ACCOUNT` is left off on an MAU-billed account, guests fail with 40161. `@ably/laravel-echo` logs this hint in the browser console. The README it names is the Echo README.
+If `ABLY_MAU_ACCOUNT` is left off on an MAU-billed account, guests fail with 40169. `@ably/laravel-echo` 1.1.2 and earlier log the hint below in the browser console, but only for 40161, so on current servers that send 40169 they log no hint. Echo 2.0.0 logs its own hint for 40169. The README the hint names is the Echo README.
 
 > Your Ably account requires an identified client on every connection (MAU billing), but this guest connected without a clientId. In laravel-broadcaster set ABLY_MAU_ACCOUNT=true (config broadcasting.connections.ably.mau_account) so guests receive a clientId, or only connect Echo for signed-in users. See "Guest users on MAU-billed Ably accounts" in the README.
 
