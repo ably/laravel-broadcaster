@@ -2,7 +2,7 @@
 
 Contents: [Baseline run](#baseline-run) | [After run](#after-run) | [Auth response](#auth-response) | [Browser smoke test](#browser-smoke-test) | [Publish smoke test](#publish-smoke-test) | [Common failures](#common-failures) | [Rollout and rollback](#rollout-and-rollback) | [Final report](#final-report)
 
-Budget: one baseline run, one after-run, the full PHP suite once at the end, no repeat loops. Long commands run in the background with a timeout and a bounded poll. Nothing here touches production, and no step needs a real Ably key: the placeholder `ABLY_KEY=xxxxxx.yyyyyy:placeholder-not-a-real-key` in the process environment is enough for boot-time checks.
+No step here needs a real Ably key: the placeholder `ABLY_KEY=xxxxxx.yyyyyy:placeholder-not-a-real-key` in the process environment is enough for boot-time checks.
 
 ## Baseline run
 
@@ -72,7 +72,7 @@ It returns without output and publishes to `public:smoke-test`; a failure throws
 
 | Symptom | Cause and fix |
 | --- | --- |
-| Every request or artisan command dies at boot with `requires the key config (ABLY_KEY)` (40103), or `Failed to create broadcaster for connection "ably"` | `ABLY_KEY` missing or empty, or config cached empty. Set it in the real environment, `config:clear`. Beware CI and Docker builds where Composer scripts boot the app |
+| Every request or artisan command dies at boot with an `AblyException` saying it requires the `key` config (Ably 40103), or `Failed to create broadcaster for connection "ably"` | `ABLY_KEY` missing or empty, or config cached empty. Set it in the real environment, `config:clear`. Beware CI and Docker builds where Composer scripts boot the app |
 | `Broadcast connection [ably] is not defined` | No `ably` connection in config ([server.md](server.md#ably-connection)) |
 | Pusher-shaped `{auth}` bodies, `Driver [x] is not supported`, or 403 on the connection token request | Package provider not registered ([driver check](server.md#driver-check)) |
 | 404 on `/broadcasting/auth` | Route not registered or stale route cache |
@@ -117,7 +117,7 @@ Sections, in this order. Each claim carries a command output line or `file:line`
 6. **Rollout and rollback.** From the sections above, adapted to this app (queues, workers, Octane, SSR).
 7. **Manual checklist** (the user does these):
    - [ ] Create Ably apps and keys per environment; set `ABLY_KEY` in local `.env`, CI secrets, host environment, compose or Kubernetes secrets; the key stays out of `VITE_*`
-   - [ ] Remove old `PUSHER_*`, `REVERB_*`, `VITE_PUSHER_*`, `VITE_REVERB_*`, `ABLY_PUBLIC_KEY`, `VITE_ABLY_PUBLIC_KEY`, `ABLY_MAU_ACCOUNT` from real environments after rollout
+   - [ ] Remove the old env keys listed in [cleanup.md](cleanup.md#env-and-config) from real environments after rollout
    - [ ] Run the [publish smoke test](#publish-smoke-test) and the [browser smoke test](#browser-smoke-test)
    - [ ] Allow Ably hosts in server egress and, if a CSP exists, in `connect-src` ([gotchas.md](gotchas.md#csp-and-network))
    - [ ] Confirm no mobile app, Pusher Beams, webhook or other Pusher-protocol client reads these channels

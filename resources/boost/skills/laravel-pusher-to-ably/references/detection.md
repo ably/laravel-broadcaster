@@ -7,6 +7,7 @@ Contents: [Search rules](#search-rules) | [Detection table](#detection-table) | 
 - Use `rg -n`; fall back to `grep -rnE` when `rg` is missing.
 - Name search roots: `app routes config database tests resources bootstrap` and root files `composer.json composer.lock package.json phpunit.xml vite.config.* compose.yaml docker-compose.yml Procfile .env.example`. Add `src frontend` when they exist.
 - Exclude `vendor`, `node_modules`, `public/build`, `dist`. Skip a root file that does not exist.
+- For compose, docker-compose and Procfile hits, print key names only and redact values (for example `rg -o` with a pattern that stops at the key name).
 - Env facts come from `.env.example`, config, lock files and the user. Never open another `.env` file.
 
 ## Detection table
@@ -33,8 +34,8 @@ Authority in order: `composer.lock` (`rg -n '"name": "laravel/framework"' -A2 co
 | Aspect | Laravel 8 to 10 | Laravel 11 to 13 |
 | --- | --- | --- |
 | Default connection variable | `BROADCAST_DRIVER` | `BROADCAST_CONNECTION` |
-| Routing wiring | `App\Providers\BroadcastServiceProvider`, commented out in `config/app.php` by default | `channels:` in `->withRouting(...)` in `bootstrap/app.php`; `bootstrap/providers.php` exists |
-| `config/broadcasting.php` | in the skeleton | absent; the framework default is merged in |
+| Routing wiring | `App\Providers\BroadcastServiceProvider`, usually commented out in `config/app.php` | `channels:` in `->withRouting(...)` in `bootstrap/app.php`; `bootstrap/providers.php` exists |
+| `config/broadcasting.php` | usually in the skeleton | usually absent; the framework default is merged in |
 | Echo client | Laravel Mix (`MIX_PUSHER_*`, Laravel 8 and early 9) or Vite (`VITE_PUSHER_*`); commented Echo block in `resources/js/bootstrap.js` | none by default; `install:broadcasting` writes `resources/js/echo.js` or, for React and Vue starter kits, `configureEcho(...)` in the app entry. Laravel 13 has no `bootstrap.js` |
 
 An app upgraded across lines can mix the two columns: trust the config over the skeleton.
@@ -48,7 +49,7 @@ Read the variable name in `config/broadcasting.php`, then the `driver` of the re
 | `ably/laravel-broadcaster` in composer, tinker class check prints `Ably\LaravelBroadcaster\AblyBroadcaster`, JS imports `@ably/laravel-echo` | Already migrated | [Already migrated](#already-migrated) |
 | `ably/laravel-broadcaster` present, class check prints `Illuminate\Broadcasting\Broadcasters\AblyBroadcaster` or `Ably2Broadcaster` | Installed, not registered | Discovery fix in [server.md](server.md#driver-check) |
 | `ably/laravel-broadcaster` present, JS still on `pusher-js` or `broadcaster: 'pusher'` | Half-migrated server | Finish the client |
-| `'driver' => 'ably'` with package options (`disable_public_channels`, `token_expiry`, `sync_server_time`, `mau_account`, `guest_id_prefix`) or `resolveGuestClientIdUsing(` | Already on this package | Already migrated |
+| `'driver' => 'ably'` with package options (`disable_public_channels`, `token_expiry`, `sync_server_time`, `guest_id_prefix`) or `resolveGuestClientIdUsing(`, and `composer show` reports `ably/laravel-broadcaster` 2.x | Already on this package | Already migrated |
 | `ably/ably-php` or `ably/pubsub-server` without `ably/laravel-broadcaster`; `'driver' => 'ably'`; `ABLY_PUBLIC_KEY` or `VITE_ABLY_PUBLIC_KEY`; client `wsHost: 'realtime-pusher.ably.io'` | Laravel built-in `ably` driver (Pusher protocol) | Migrate. On Laravel 12 with `ably/ably-php` 2.x the app is currently broken ([server.md](server.md#facts-that-change)) |
 | `laravel/reverb`, `config/reverb.php`, `driver => 'reverb'`, `REVERB_*`, `reverb:start` process | Reverb | Migrate; remove `laravel/reverb` before `pusher/pusher-php-server` ([cleanup.md](cleanup.md#composer-packages)) |
 | `driver => 'pusher'` with a host other than `api-<cluster>.pusher.com`, `PUSHER_PORT` other than 443, `PUSHER_SCHEME=http`, `soketi` in compose or Procfile, `config/websockets.php`, `beyondcode/laravel-websockets` | Soketi, laravel-websockets or another Pusher-compatible server | Migrate; stop those processes at cleanup |
@@ -72,7 +73,7 @@ All four hold: verdict `already migrated`, run only [verification.md](verificati
 ## Client stack
 
 ```bash
-rg -n -e "from ['\"]laravel-echo['\"]" -e "require\(['\"]laravel-echo['\"]\)" -e "new Echo\(" -e "window\.Echo\s*=" -e "window\.Pusher\s*=" -e "from ['\"]pusher-js['\"]" -e "@laravel/echo-(react|vue|svelte)" -e "configureEcho\(" -e "VITE_(PUSHER|REVERB|ABLY|SOKETI)_" -e "MIX_PUSHER_" -e "realtime-pusher\.ably\.io" -e "ws-[a-z0-9]+\.pusher\.com" -e "broadcaster:\s*['\"](pusher|reverb|ably)['\"]" resources app routes package.json vite.config.* src frontend
+rg -n -e "from ['\"]laravel-echo['\"]" -e "require\(['\"]laravel-echo['\"]\)" -e "new Echo\(" -e "window\.Echo\s*=" -e "window\.Pusher\s*=" -e "from ['\"]pusher-js['\"]" -e "@laravel/echo-(react|vue|svelte)" -e "configureEcho\(" -e "VITE_(PUSHER|REVERB|ABLY|SOKETI)_" -e "MIX_PUSHER_" -e "realtime-pusher\.ably\.io" -e "ws-[a-z0-9]+\.pusher\.com" -e "broadcaster:\s*['\"](pusher|reverb|ably)['\"]" resources app routes tests cypress playwright e2e package.json vite.config.* src frontend
 ```
 
 Echo is sometimes built in `resources/js/lib/echo.ts`, a Vue plugin, Inertia `setup()` or a React context. Grep `new Echo(`; do not assume `bootstrap.js`. Also check `package.json` for `laravel-echo`, `pusher-js`, `@laravel/echo-*`, `ably`; Blade layouts for CDN use (`rg -n "cdn.*(laravel-echo|pusher)|echo\.iife|pusher\.min\.js|window\.Echo" resources/views public`); import sites of `echo.js` (`rg -n "import ['\"]\./echo['\"]" resources`); `env.d.ts` typings; tests that mock `laravel-echo`; CSP config (`rg -n "Content-Security-Policy|connect-src|spatie/laravel-csp" config app bootstrap routes`).
@@ -83,7 +84,7 @@ Echo is sometimes built in `resources/js/lib/echo.ts`, a Vue plugin, Inertia `se
 | `broadcaster: 'pusher'` with `cluster`, no custom `wsHost` | Hosted Pusher |
 | `broadcaster: 'pusher'` with custom `wsHost`, `wsPort` (often `forceTLS: false`) | Soketi or compatible |
 | `broadcaster: 'pusher'` with `wsHost: 'realtime-pusher.ably.io'` or `VITE_ABLY_PUBLIC_KEY`; or `broadcaster: 'ably'` together with `pusher-js` | Built-in Ably driver (Pusher protocol); rewrite, do not keep |
-| `configureEcho({...})` from `@laravel/echo-*` | Upstream framework helpers (Laravel 13 `--ably` installs have `broadcaster: 'ably'` here, also Pusher-protocol) |
+| `configureEcho({...})` from `@laravel/echo-*` | Upstream framework helpers (Laravel 12 and 13 `--ably` installs have `broadcaster: 'ably'` here, also Pusher-protocol) |
 | `<script>` tags for `echo.iife.js` and `pusher.min.js` | CDN |
 | `@ably/laravel-echo` import, no `pusher-js` | Already migrated client |
 | Livewire attributes `echo:`, `echo-private:`, `echo-presence:`, `echo-notification:` | Livewire consumes `window.Echo` |

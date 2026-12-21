@@ -1,6 +1,6 @@
 ---
 name: laravel-pusher-to-ably
-description: Migrates an existing Laravel app to Ably with ably/laravel-broadcaster 2.x (server) and @ably/laravel-echo 2.x (client, plus the React, Vue or Svelte adapter). Use when moving realtime from Pusher, Laravel Reverb, Soketi or another Pusher-compatible server, or from Laravel's built-in Pusher-protocol `ably` driver; or when an app has BROADCAST_CONNECTION or BROADCAST_DRIVER set to pusher, reverb or ably, pusher-php-server, laravel/reverb, pusher-js, laravel-echo or @laravel/echo-react, -vue, -svelte and must run on Ably. Not for adding Pusher or Reverb, upgrading or configuring Reverb, apps without broadcasting, setting up Ably from scratch, or upgrading ably/laravel-broadcaster 1.x to 2.x.
+description: Migrates an existing Laravel app from a Pusher-protocol broadcaster to Ably with ably/laravel-broadcaster (server) and @ably/laravel-echo (client, plus the React, Vue or Svelte adapter). Use when (a) moving realtime off Pusher, Laravel Reverb or Soketi, (b) replacing Laravel's built-in Pusher-protocol `ably` driver, or (c) swapping an `@laravel/echo-react`, `-vue` or `-svelte` adapter for its Ably counterpart. Scope: existing apps that already broadcast; new broadcasting setups and Reverb upgrades belong elsewhere.
 license: Apache-2.0
 compatibility: Laravel 8 to 13 (PHP 8.1 or later; Laravel 8 needs exactly 8.1), Composer 2, Node.js 22 or later with npm, pnpm or yarn, and an ES2022-capable bundler (Vite, webpack 5, esbuild). Needs a git repository with a clean working tree. No Ably key and no network access to Ably are needed; registry lookups are optional.
 metadata:
@@ -11,20 +11,21 @@ metadata:
 
 # Migrate a Laravel app from Pusher or Reverb to Ably
 
-The app's PHP broadcasting API stays as it is: `routes/channels.php`, events, `toOthers()`, notifications, queues. The migration swaps the server driver, rewrites the Echo client, and finds every place that touches Pusher or Reverb directly. Each step below ends on a completion criterion; stop at a step only when its criterion holds.
+The app's PHP broadcasting API stays as it is: `routes/channels.php`, events, `toOthers()`, notifications, queues. The migration swaps the server driver, rewrites the Echo client, and finds every place that touches Pusher or Reverb directly.
 
 Targets, versions, env keys and other facts that change live in [references/server.md](references/server.md#facts-that-change). Every other file points there.
 
 ## Hard rules
 
-1. **Secrets.** Treat every `.env*` file except `.env.example` as off-limits: never read, grep, cat, diff or commit it. Edit named keys in `.env.example` with placeholders (`ABLY_KEY=your-ably-api-key`). Real keys never pass through you: tell the user where to set them in every environment (local `.env`, CI secrets, host environment, compose or Kubernetes secrets). `ABLY_KEY` stays server-side: never in `VITE_*` or `MIX_*` variables, Blade, or client JS. Skip commands that print secrets (`config:show`, `env`, tinker dumps of the connection array, `git diff` of secret files).
+1. **Secrets.** Treat every `.env*` file except `.env.example` as off-limits: no read, grep, cat, diff or commit. Edit named keys in `.env.example` with placeholders (`ABLY_KEY=your-ably-api-key`). Real keys stay with the user: tell them where to set each one in every environment (local `.env`, CI secrets, host environment, compose or Kubernetes secrets). `ABLY_KEY` stays server-side: never in `VITE_*` or `MIX_*` variables, Blade, or client JS. Skip commands that print secrets (`config:show`, `env`, tinker dumps of the connection array, `git diff` of secret files).
 2. **Clean tree on a branch.** Require an empty `git status --porcelain` and recommend a new branch. Git is the backup; make no `.bak` files.
-3. **Hands off the installer.** Never run `php artisan install:broadcasting` on an app that already broadcasts: it overwrites `BROADCAST_CONNECTION` on Laravel 12 and 13, installs `laravel-echo` and `pusher-js`, and may write a Pusher-style client. Wire the auth route by hand ([server.md](references/server.md#auth-route)).
-4. **Ask before removal.** Show the diff or command, then wait for a yes before every `composer remove`, `npm uninstall`, file deletion (`git rm`), config block removal, env key removal and infra edit.
-5. **Local only.** No deploy, `migrate`, production command, queue operation, push or pull request. Dashboard and infra work goes to the manual checklist.
+3. **Hands off the installer.** On an app that already broadcasts, wire the auth route by hand ([server.md](references/server.md#auth-route)); `php artisan install:broadcasting` is for greenfield only, because it overwrites `BROADCAST_CONNECTION` on Laravel 12 and 13, installs `laravel-echo` and `pusher-js`, and may write a Pusher-style client.
+4. **Ask before removal.** Show the diff or command, then wait for a yes before every `composer remove`, `npm uninstall`, file deletion (`git rm`), config block removal, env key removal and infra edit. A yes in the step 3 batch covers the removals that batch lists.
+5. **Local only.** Work on the local checkout; deploys, `migrate`, production commands, queue operations, pushes and pull requests belong to the user. Dashboard and infra work goes to the manual checklist.
 6. **Idempotent.** Detect the done state per step, skip it and report "already done" with evidence. A second run changes nothing.
 7. **Flag unverified facts.** Where [gotchas.md](references/gotchas.md#unverified) lists a fact as unverified, tell the user it is unverified and ask; assert nothing.
 8. **Automate the obvious, ask the important.** Apply mechanical edits as diffs. Ask only what step 3 triggers, in one batch.
+9. **Finish with a report.** End every run with a summary and a manual checklist ([step 9](#9-report)).
 
 ## Proof and pacing
 
@@ -32,7 +33,7 @@ Targets, versions, env keys and other facts that change live in [references/serv
 - **Proof budget.** One baseline run before the first edit (driver check, `route:list`, JS build) and one run of the same checks after the last edit. The full PHP test suite runs once, at the end. Single-command checks that finish a step are fine; loops are not. A failing check gets one fix and one re-run of that command only; if it still fails, report it.
 - **Waits.** Give every command that can hang a timeout. Run commands expected to exceed two minutes (`composer install` or `update`, `npm install`, builds, the full suite) in the background and poll with a bounded wait.
 - **Safe forms.** Use `git rm` for tracked files and `composer remove` or `npm uninstall` for packages. Keep `rm -rf`, `git reset --hard`, `git clean` and `git checkout .` out of the plan.
-- **Search roots.** Name directories and files in every grep (`app routes config database tests resources bootstrap`, plus listed root files); never search `.` or name an `.env` file other than `.env.example`.
+- **Search roots.** Every grep follows the search rules in [detection.md](references/detection.md#search-rules).
 
 ## Workflow
 
@@ -57,16 +58,18 @@ Done when: every table row holds a value with evidence, and the verdict is one o
 
 ### 3. Decide
 
-Compare the detection table with the triggers below. When none fired, say "no decisions needed" and ask nothing. Otherwise send one message with every triggered question, each with your recommended default, and record the answers. When a batch goes out anyway, add the undetectable questions: mobile or other non-Echo clients on the same channels, and Pusher webhooks pointed at the app.
+Compare the detection table with the triggers below. When none fired, say "no decisions needed" and ask nothing. Otherwise send one message with every triggered question, each with your recommended default, and record the answers. The standard swap set always goes out as one confirmation, so a single yes covers it: removing `laravel-echo`, `@laravel/echo-*` and `pusher-js` (when unused), plus the `.env.example` lines listed in [cleanup.md](references/cleanup.md#env-and-config). When a batch goes out anyway, add the undetectable questions: mobile or other non-Echo clients on the same channels, Pusher webhooks pointed at the app, and whether a custom endpoint is needed (custom domain, dedicated cluster or `nonprod:sandbox`; default: none).
 
 | Trigger found | Question |
 | --- | --- |
 | `ably/ably-php` 2.x in `composer.lock` | May I `composer remove ably/ably-php` (required, it conflicts with the package)? |
-| `EncryptedPrivateChannel`, `encryptedPrivate`, `private-encrypted-`, `echo-encrypted-private` | Drop encryption, encrypt payloads in app code, or keep that feature on Pusher? Default: flag, change nothing. |
+| `EncryptedPrivateChannel`, `encryptedPrivate`, `private-encrypted-`, `echo-encrypted-private` | Decision per [gotchas.md](references/gotchas.md#encrypted-private-channels). Default: flag, change nothing. |
 | Direct Pusher or Reverb API, webhooks, user authentication, Reverb event listeners | Per item: port now or leave flagged? Default: leave flagged and list. |
 | Public channels or logged-out pages | Is the Ably account billed by monthly active users? Each guest counts as one MAU there. |
 | `config/filament.php` with `broadcasting.echo` set | Try the Echo override, switch to polling, or skip? No recipe is verified. |
 | `pusher-js` used outside Echo | Keep the dependency? Default: keep. |
+| `window.Pusher` or `new Pusher(` in `tests`, Cypress or Playwright support files | Update or flag? Default: flag. |
+| `react-native` or `expo` in `package.json` | Migrate or skip? Default: skip and flag. |
 | Several Pusher apps or Reverb multi-app | Which Ably key goes with which connection? |
 | Custom `authorizer` or `channelAuthorization` | Show the `requestTokenFn` diff for review (always confirm; contracts differ). |
 | `environment`, `restHost`, `realtimeHost` on an Ably client | Map to `endpoint`? Which endpoint? |

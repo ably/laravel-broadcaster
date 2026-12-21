@@ -8,14 +8,14 @@ Target versions: [server.md](server.md#facts-that-change). Released docs: [Migra
 
 The server step comes first: Echo for Ably fails against a Pusher-protocol auth response (`{"auth": "key:signature"}`). Server and client ship in one release.
 
-Use the package manager that owns the lockfile (npm, pnpm, yarn, bun). Do not keep `laravel-echo` and `@ably/laravel-echo` together: two `window.Echo` globals mean double connections. Leave the `ably` package and a global `Ably` out: Echo 2 reads neither, so remove `import * as Ably from 'ably'; window.Ably = Ably` and the `ably` dependency from a 1.0-style setup. After the swap, `npm ls laravel-echo` shows no upstream copy outside an alias or a user-kept dependency.
+Client and adapter targets (names and version ranges) are in [server.md](server.md#facts-that-change). Use the package manager that owns the lockfile (npm, pnpm, yarn, bun). Do not keep `laravel-echo` and `@ably/laravel-echo` together: two `window.Echo` globals mean double connections. Leave the `ably` package and a global `Ably` out: Echo 2 reads neither, so remove `import * as Ably from 'ably'; window.Ably = Ably` and the `ably` dependency from a 1.0-style setup. After the swap, `npm ls laravel-echo` shows no upstream copy outside an alias or a user-kept dependency.
 
 | App uses | Remove (after the user's yes) | Install |
 | --- | --- | --- |
-| Plain Echo | `laravel-echo`; `pusher-js` unless [still used](#pusher-js) | `@ably/laravel-echo@^2` |
-| React | `@laravel/echo-react`, `laravel-echo`, `pusher-js` | `@ably/laravel-echo@^2` and `@ably/laravel-echo-react@^2` |
-| Vue | `@laravel/echo-vue`, `laravel-echo`, `pusher-js` | `@ably/laravel-echo@^2` and `@ably/laravel-echo-vue@^2` |
-| Svelte | `@laravel/echo-svelte`, `laravel-echo`, `pusher-js` | `@ably/laravel-echo@^2` and `@ably/laravel-echo-svelte@^2` |
+| Plain Echo | `laravel-echo`; `pusher-js` unless [still used](#pusher-js) | The client target |
+| React | `@laravel/echo-react`, `laravel-echo`, `pusher-js` | The client target and the React adapter |
+| Vue | `@laravel/echo-vue`, `laravel-echo`, `pusher-js` | The client target and the Vue adapter |
+| Svelte | `@laravel/echo-svelte`, `laravel-echo`, `pusher-js` | The client target and the Svelte adapter |
 
 `@ably/laravel-echo` is a peer of each adapter, so install it explicitly. Never pair an upstream `@laravel/echo-*` adapter with `@ably/laravel-echo`: the upstream helper creates its own Echo with a Pusher default. Run installs in the background with a timeout. The user's npm may set `ignore-scripts=true`; that is fine, rebuild explicitly with the build command.
 
@@ -41,7 +41,7 @@ Rewrite by source:
 | `broadcaster: 'reverb'` or `'pusher'` | `'ably'` |
 | `key`, `cluster`, `wsHost`, `wsPort`, `wssPort`, `forceTLS`, `enabledTransports`, `encrypted`, `disableStats`, `activityTimeout`, `pongTimeout`, `wsPath`, `httpHost`, `Pusher`, `host` | Drop. `forceTLS` has no Ably mapping: Ably uses TLS by default, so never translate it to `tls` |
 | `authEndpoint`, `auth.headers`, `csrfToken`, `bearerToken`, `namespace` | Keep unchanged |
-| `channelAuthorization: { endpoint, headers, customHandler }` | `endpoint` to `authEndpoint`, `headers` to `auth.headers`, `customHandler` to `requestTokenFn` |
+| `channelAuthorization: { endpoint, headers, customHandler }` | `endpoint` to `authEndpoint`, `headers` to `auth.headers`, `customHandler` to `requestTokenFn`; review the diff |
 | `authorizer` | `requestTokenFn` ([below](#app-code-changes)) |
 | `userAuthentication` | No equivalent; flag ([ecosystem.md](ecosystem.md#what-does-not-carry-over)) |
 | `key: import.meta.env.VITE_ABLY_PUBLIC_KEY`, `wsHost: 'realtime-pusher.ably.io'` (built-in driver) | Drop; the native connector needs neither |
@@ -72,23 +72,23 @@ configureEcho({});  // { broadcaster: 'ably' } is identical
 
 - Replace every `@laravel/echo-(react|vue|svelte)` import, including tests and the SSR entry (`resources/js/ssr.*`): `rg -n "@laravel/echo-(react|vue|svelte)" resources tests`.
 - Keep `authEndpoint`, `auth.headers`, `csrfToken`, `bearerToken`; drop the Pusher-only set. No `VITE_*` variable is needed.
-- The adapters do not import `pusher-js`. Laravel 13 apps installed with `--ably` already have `configureEcho({ broadcaster: 'ably' })` from `@laravel/echo-*`; that is the Pusher-adapter shape, so replace the import.
+- The adapters do not import `pusher-js`. Laravel 12 and 13 apps installed with `--ably` already have `configureEcho({ broadcaster: 'ably' })` from `@laravel/echo-*`; that is the Pusher-adapter shape, so replace the import.
 - The Svelte starter kit is not handled by `install:broadcasting`: it leaves an `echo.js` that nothing imports. Add `configureEcho` to `resources/js/app.ts` by hand; leave or delete the orphan file after asking.
-- An npm alias (`"@laravel/echo-vue": "npm:@ably/laravel-echo-vue@^2"`) is untested against the published packages; rewrite imports instead.
+- An npm alias (mapping `@laravel/echo-vue` to the Vue adapter target) is untested against the published packages; rewrite imports instead.
 - Starter-kit steps: [React](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/react/README.md#laravel-starter-kits-inertia), [Vue](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/vue/README.md#laravel-starter-kits-inertia), [Svelte](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/svelte/README.md#laravel-starter-kits-inertia).
 - Hooks leave a channel by name and visibility, and keep always-on hooks in the app layout (the kits redirect to `/` on logout, which unmounts them). Logout without a page reload needs `window.Echo.connect()` after the logout request when no hooks are used; mention it in the report when the app has an in-page logout.
 - On React Native or Expo the react package has a `react-native` export condition that was not checked; ask before migrating such an app.
 
 ## CDN script tags
 
-Replace the Pusher and old Echo tags; pin the version and refresh any SRI `integrity`:
+Replace the Pusher and old Echo tags. Pin an exact version (the current one is in [server.md](server.md#facts-that-change)); SRI `integrity` needs an exact version too:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@ably/laravel-echo@2/dist/echo.iife.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@ably/laravel-echo@2.0.0/dist/echo.iife.js"></script>
 <script>window.Echo = new Echo({});</script>
 ```
 
-Remove `pusher.min.js` and any `ably.min.js`; the build includes `@ably/pubsub-device`. Adapters have their own IIFE builds, loaded after the core build and the framework; see the adapter READMEs ([React](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/react/README.md#script-tag-iife), [Vue](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/vue/README.md#script-tag-iife), [Svelte](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/svelte/README.md#script-tag-iife)). Allow the CDN host in a CSP `script-src` or self-host the file. More: [Script tag (IIFE)](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#script-tag-iife).
+Remove `pusher.min.js` and any `ably.min.js`; the build includes `@ably/pubsub-device`. Adapters have their own IIFE builds, loaded after the core build and the framework; see the adapter READMEs ([React](https://github.com/ably-forks/laravel-echo/blob/ably-echo-2.0.0/packages/react/README.md#script-tag-iife), [Vue](https://github.com/ably-forks/laravel-echo/blob/ably-echo-2.0.0/packages/vue/README.md#script-tag-iife), [Svelte](https://github.com/ably-forks/laravel-echo/blob/ably-echo-2.0.0/packages/svelte/README.md#script-tag-iife)). Allow the CDN host in a CSP `script-src` or self-host the file. More: [Script tag (IIFE)](https://github.com/ably-forks/laravel-echo/blob/ably-echo-2.0.0/packages/laravel-echo/README.md#script-tag-iife).
 
 ## pusher-js
 
@@ -96,7 +96,7 @@ Check `rg -n -e "pusher-js" -e "new Pusher\(" -e "window\.Pusher" resources app 
 
 ## Env variables
 
-In `.env.example`, remove the `VITE_PUSHER_*`, `VITE_REVERB_*` and `VITE_ABLY_PUBLIC_KEY` lines that fed removed options, and `MIX_PUSHER_*` on Mix apps; remove them from `ImportMetaEnv` typings in `env.d.ts`. Add no `VITE_ABLY_*` variable except the app-defined `VITE_ABLY_ENDPOINT` for a custom endpoint. Never derive a `VITE_*` or `MIX_*` variable from `ABLY_KEY`. Tell the user to drop the same keys in every real environment; Vite bakes `VITE_*` values into the bundle, so rebuild after any change.
+The env lines that fed removed options go at cleanup ([cleanup.md](cleanup.md#env-and-config)); remove them from `ImportMetaEnv` typings in `env.d.ts` with the code change. Add no `VITE_ABLY_*` variable except the app-defined `VITE_ABLY_ENDPOINT` for a custom endpoint. Never derive a `VITE_*` or `MIX_*` variable from `ABLY_KEY`. Tell the user to drop the same keys in every real environment; Vite bakes `VITE_*` values into the bundle, so rebuild after any change.
 
 ## App code changes
 
@@ -135,9 +135,9 @@ requestTokenFn: async (channelName, existingToken) => {
 },
 ```
 
-`channelName` is `null` for the connection token and `private:x` or `presence:x` for a channel. The server must answer `{ token, info? }`; a Pusher-shaped `{auth, channel_data}` response fails. A custom PHP auth controller that built `{auth: ...}` calls `Broadcast::auth($request)` instead. For a cross-origin SPA with cookie sessions, use `withCredentials` inside `requestTokenFn`. See [`requestTokenFn`](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#requesttokenfn) and [Sanctum](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#authorizing-channels-with-your-own-request-sanctum).
+`channelName` is `null` for the connection token and `private:x` or `presence:x` for a channel. The server must answer `{ token, info? }`; a Pusher-shaped `{auth, channel_data}` response fails. A custom PHP auth controller that built `{auth: ...}` calls `Broadcast::auth($request)` instead. For a cross-origin SPA with cookie sessions, use `withCredentials` inside `requestTokenFn`. See [`requestTokenFn`](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#requesttokenfn) and [Sanctum](https://github.com/ably-forks/laravel-echo/blob/ably-echo-2.0.0/packages/laravel-echo/README.md#authorizing-channels-with-your-own-request-sanctum).
 
-**Socket id** (`socketId\(`, `X-Socket-I[dD]`, `toOthers`). The id has a new opaque format, so never parse it. Echo's interceptors cover axios (the global `window.axios`), jQuery, Vue Resource and Turbo. Native `fetch`, ky, and privately imported axios instances need the header by hand: `headers: { 'X-Socket-Id': Echo.socketId() }` (read `Echo.socketId()`, never `connector.pusher...socket_id`). Livewire sets its own header from `Echo.socketId()`. Requests fired before the connection is up carry no header, so `toOthers()` excludes nothing for them. Remove code that tests for a `null` guest client id. (The `fetch` recipe is pending upstream docs.)
+**Socket id** (`socketId\(`, `X-Socket-I[dD]`, `toOthers`, `fetch\(`, `axios\.create\(`, `from ['"]ky['"]`). The id has a new opaque format, so never parse it. Echo's interceptors cover axios (the global `window.axios`), jQuery, Vue Resource and Turbo. Native `fetch`, ky, and privately imported axios instances need the header by hand, shown as a diff: `+ headers: { 'X-Socket-Id': Echo.socketId() }` (read `Echo.socketId()`, never `connector.pusher...socket_id`). Livewire sets its own header from `Echo.socketId()`. Requests fired before the connection is up carry no header, so `toOthers()` excludes nothing for them. Remove code that tests for a `null` guest client id. (The `fetch` recipe is pending upstream docs.)
 
 **Whispers** (`\.whisper\(`, `listenForWhisper`). Same API, nothing to enable in a dashboard. Private and presence channels allow them by default; public channels never do (they are subscribe-only), so a whisper on `Echo.channel()` fails. A channel callback that returns `['ably-capability' => ['subscribe', 'history']]` forbids whispers. `whisper(name, data, cb)` takes an optional callback. Sender does not receive its own whisper. Debounce keystroke whispers; Ably rate limits differ from Pusher's and are [unverified](gotchas.md#unverified).
 

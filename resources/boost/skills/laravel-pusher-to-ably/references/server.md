@@ -15,11 +15,11 @@ This table is the single source for anything that ages. Other files point here. 
 | Adapter targets | `@ably/laravel-echo-react@^2`, `@ably/laravel-echo-vue@^2`, `@ably/laravel-echo-svelte@^2`, installed next to `@ably/laravel-echo`; they replace `@laravel/echo-react`, `-vue`, `-svelte` |
 | Floors | PHP 8.1 or later, Laravel 8 to 13, PHP extensions curl, json, openssl; Node.js 22 or later and an ES2022 bundler for the client. Laravel 8 supports PHP 8.1 only, so on Laravel 8 the app must run exactly PHP 8.1 |
 | Server env keys | `BROADCAST_CONNECTION=ably` (`BROADCAST_DRIVER` on Laravel 10 and older), `ABLY_KEY` (required). Optional, honoured only when the matching `env()` line is in the `ably` connection: `ABLY_DISABLE_PUBLIC_CHANNELS`, `ABLY_TOKEN_EXPIRY`, `ABLY_SYNC_SERVER_TIME`, `ABLY_GUEST_ID_PREFIX`, `ABLY_ENDPOINT` |
-| Removed or unused env keys | `ABLY_MAU_ACCOUNT` (removed in 2.x, ignored), `ABLY_PUBLIC_KEY` and `VITE_ABLY_PUBLIC_KEY` (written by the built-in driver installer, unused) |
+| Unused env keys | `ABLY_MAU_ACCOUNT` (removed in 2.x, ignored), `ABLY_PUBLIC_KEY` and `VITE_ABLY_PUBLIC_KEY` (written by the built-in driver installer, unused); removal is in cleanup.md |
 | Client env keys | None required. `VITE_ABLY_ENDPOINT` is app-defined and only for a custom endpoint |
 | msgpack | `ably/pubsub-server` 2.0.2 and later allow `rybakit/msgpack >=0.9.1 <0.12`. A fresh `composer require` resolves it, so no workaround is needed. Check after install (see [Composer](#composer)) |
 | Laravel 13 built-in driver | `Ably2Broadcaster` exists from Laravel 13.41.0. If this package's provider is not registered, Laravel 13.41.0 and later silently runs the built-in Pusher-protocol driver |
-| Laravel 12 installer | `install:broadcasting --ably` runs `composer require ably/ably-php` with no constraint. Composer resolves `^2.0` since 2026-10-28, which breaks the app: boot fails with `Class "Ably\AblyRest" not found` and every artisan command fails while `BROADCAST_CONNECTION=ably` |
+| Laravel 12 installer | `install:broadcasting --ably` runs `composer require ably/ably-php` with no constraint. Composer resolves `^2.0` since 2026-10-28, which breaks the app: boot fails with `Class "Ably\AblyRest" not found` and every artisan command fails while `BROADCAST_CONNECTION=ably` (when `routes/channels.php` calls `Broadcast::channel()`) |
 | `ably/ably-php` conflict | The package declares `conflict: ably/ably-php >=2.0`. `ably/ably-php` 2.x and `ably/pubsub-server` 2.x are the same SDK under two names. The package requires `ably/pubsub-server ^2.0`. (pending upstream docs) |
 | Egress hosts (server) | `*.realtime.ably.net` and `*.fallback.ably-realtime.com` (see [Network requirements](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#network-requirements)) |
 
@@ -50,7 +50,7 @@ Done when: the gate result is stated with the evidence for PHP, Laravel, Node an
 
 1. Read the variable name from `config/broadcasting.php` (`'default' => env('...')`). Laravel 11 and later normally use `BROADCAST_CONNECTION`; Laravel 10 and older use `BROADCAST_DRIVER`; an upgraded app may differ. Hard-coded `'default' => 'pusher'` means editing the config.
 2. In `.env.example`, set that variable to `ably` and add `ABLY_KEY=your-ably-api-key` (targeted edits, shown as a diff). Leave `PUSHER_*` and `REVERB_*` until [cleanup](cleanup.md#env-and-config).
-3. Remove `ABLY_MAU_ACCOUNT`, `ABLY_PUBLIC_KEY` and `VITE_ABLY_PUBLIC_KEY` from `.env.example` when present, with the user's yes.
+3. Unused keys (`ABLY_MAU_ACCOUNT`, `ABLY_PUBLIC_KEY`, `VITE_ABLY_PUBLIC_KEY`, Pusher and Reverb keys) are removed at cleanup ([cleanup.md](cleanup.md#env-and-config)), after rollout.
 4. Tell the user to set the real `ABLY_KEY` (the root API key from the Ably dashboard) in every environment, with a separate Ably app and key per environment. `ABLY_KEY` must exist in the real environment when `config:cache` runs, because `env()` returns only OS variables once config is cached.
 
 ## Ably connection
@@ -58,7 +58,7 @@ Done when: the gate result is stated with the evidence for PHP, Laravel, Node an
 The package ships no config file and never calls `env()`; every option needs its `env()` line in the connection.
 
 - **Minimum: no change.** Laravel 8 to 10 skeletons already have an `ably` connection. On Laravel 11 and later the framework default supplies it when the app has no `config/broadcasting.php`. Create or publish the file only to add a package option.
-- **File without an `ably` connection** (older skeletons, apps upgraded from Laravel 6 or 7): add the block below, otherwise `Broadcast connection [ably] is not defined`.
+- **File without an `ably` connection** (laravel/laravel skeletons older than 8.4.3, apps upgraded from Laravel 6 or 7): add the block below, otherwise `Broadcast connection [ably] is not defined`.
 
   ```php
   'ably' => ['driver' => 'ably', 'key' => env('ABLY_KEY')],

@@ -45,7 +45,7 @@ The Pusher socket id (`123456.7890123`) becomes an opaque base64url value that e
 
 Ask about the billing model only when public channels or logged-out pages exist. On accounts billed by monthly active users (MAU), every connection needs a clientId, and with 2.x each guest gets one and counts as one MAU; on accounts billed by connections nothing changes. Logging out without a page reload needs the app to call `window.Echo.connect()` after the logout request completes ([login and logout notes](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#setup)); see [Guest client ids](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#guest-client-ids).
 
-Error codes for "no clientId on a MAU account" differ between the released docs: the broadcaster docs say 40161 and Echo 2.0.0's docs say 40169. Quote the code Ably returned in the user's console, and treat both as the same symptom: the token did not come from `ably/laravel-broadcaster` 2.x (for example a custom `requestTokenFn` endpoint). 40167 (server token without the signed server claim) and 40168 (SDK did not declare its side) point at a plain `ably` package or a hand-built server client; use `@ably/laravel-echo` and `Server::createHttpClient`. 40102 (clientId mismatch) appears with mixed 1.x and 2.x versions, or briefly during a login or user switch.
+Error codes for "no clientId on a MAU account" differ between the released docs: the broadcaster docs say 40161, while Echo's docs say 40169 and define 40161 as "a channel with the Identified rule refused a client without a client ID". Quote the code Ably returned in the user's console, and treat the missing-clientId case as one symptom: the token did not come from `ably/laravel-broadcaster` 2.x (for example a custom `requestTokenFn` endpoint). 40167 (server token without the signed server claim) and 40168 (SDK version not compatible with MAU pricing, for example a plain `ably` package) point at a hand-built client; use `@ably/laravel-echo` and `Server::createHttpClient`. 40102 (clientId mismatch) appears with mixed 1.x and 2.x versions, or briefly during a login or user switch.
 
 ## CSP and network
 
@@ -69,6 +69,8 @@ Say "unverified" and ask or flag; never assert these.
 - `ably/ably-php` 1.x installed next to this package (no conflict is declared; the combination is not covered by the package's CI).
 - Whisper rate limits, Ably message encryption as a substitute for encrypted channels, dual publishing to Pusher and Ably during a transition.
 - `.notification()` end to end, the npm alias approach for `@laravel/echo-*`, webpack 4 or old Laravel Mix transpile settings, React Native or Expo behaviour.
+- Laravel 8 and 9 skeleton details (provider path, `config/app.php`), and the Soketi and CDN client signatures, which are representative only.
+- The adapter SSR, Nuxt and Inertia 3 notes, the raw `connector.ably.connection.on` timing and the 40102 suppression: read from docs and code, not run.
 - Per-user presence semantics (presence is per connection; an upstream issue is open).
 - `tinker --execute` on very old `laravel/tinker`.
-- Which error code Ably returns for "no clientId on a MAU account" (40161 or 40169; see above).
+- Which error code Ably returns for "no clientId on a MAU account" (Echo's docs say 40169, the broadcaster docs 40161; see above).
