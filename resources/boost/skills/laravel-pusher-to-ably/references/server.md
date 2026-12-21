@@ -11,7 +11,7 @@ This table is the single source for anything that ages. Other files point here. 
 | Fact | Value (as of 2026-12-21) |
 | --- | --- |
 | Server target | `composer require ably/laravel-broadcaster:^2.0` (live; 2.0.0 is released) |
-| Client target | `npm install @ably/laravel-echo@^2` (live; 2.0.0 is released) |
+| Client target | `npm install @ably/laravel-echo@^2` (live; 2.0.0 is released). CDN pin: exact version `2.0.0` |
 | Adapter targets | `@ably/laravel-echo-react@^2`, `@ably/laravel-echo-vue@^2`, `@ably/laravel-echo-svelte@^2`, installed next to `@ably/laravel-echo`; they replace `@laravel/echo-react`, `-vue`, `-svelte` |
 | Floors | PHP 8.1 or later, Laravel 8 to 13, PHP extensions curl, json, openssl; Node.js 22 or later and an ES2022 bundler for the client. Laravel 8 supports PHP 8.1 only, so on Laravel 8 the app must run exactly PHP 8.1 |
 | Server env keys | `BROADCAST_CONNECTION=ably` (`BROADCAST_DRIVER` on Laravel 10 and older), `ABLY_KEY` (required). Optional, honoured only when the matching `env()` line is in the `ably` connection: `ABLY_DISABLE_PUBLIC_CHANNELS`, `ABLY_TOKEN_EXPIRY`, `ABLY_SYNC_SERVER_TIME`, `ABLY_GUEST_ID_PREFIX`, `ABLY_ENDPOINT` |

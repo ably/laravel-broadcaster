@@ -86,7 +86,7 @@ It returns without output and publishes to `public:smoke-test`; a failure throws
 | 419 on auth | Stale CSRF token: refresh it before creating Echo, or reload |
 | 40160, 40142, 40102 | Handled by Echo; repeated 40160 means the callback does not authorize the channel |
 | MAU or clientId errors (401xx) | [gotchas.md](gotchas.md#billing-guests-and-error-codes) |
-| Echo hints, `window is not defined`, `Error leaving private-x` | [Echo troubleshooting](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#troubleshooting) and [client.md](client.md#app-code-changes) |
+| Echo hints, `window is not defined`, `Error leaving private-x` | [Echo troubleshooting](https://github.com/ably-forks/laravel-echo/blob/ably-echo-2.0.0/packages/laravel-echo/README.md#troubleshooting) and [client.md](client.md#app-code-changes) |
 
 ## Rollout and rollback
 
