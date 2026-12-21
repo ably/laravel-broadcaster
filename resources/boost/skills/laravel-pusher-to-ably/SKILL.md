@@ -68,11 +68,11 @@ Compare the detection table with the triggers below. When none fired, say "no de
 | Public channels or logged-out pages | Is the Ably account billed by monthly active users? Each guest counts as one MAU there. |
 | `config/filament.php` with `broadcasting.echo` set | Try the Echo override, switch to polling, or skip? No recipe is verified. |
 | `pusher-js` used outside Echo | Keep the dependency? Default: keep. |
-| `window.Pusher` or `new Pusher(` in `tests`, Cypress or Playwright support files | Update or flag? Default: flag. |
+| `window.Pusher` or `new Pusher(` in `tests`, Cypress or Playwright support files | Update or flag? Default: flag. (Stubs are not needed with `broadcaster: 'ably'`.) |
 | `react-native` or `expo` in `package.json` | Migrate or skip? Default: skip and flag. |
 | Several Pusher apps or Reverb multi-app | Which Ably key goes with which connection? |
 | Custom `authorizer` or `channelAuthorization` | Show the `requestTokenFn` diff for review (always confirm; contracts differ). |
-| `environment`, `restHost`, `realtimeHost` on an Ably client | Map to `endpoint`? Which endpoint? |
+| `environment`, `restHost`, `realtimeHost` on an Ably client | Rewrite to `endpoint` (Echo 2.0.0 maps the old keys itself and logs a warning, so the app works but warns). Which endpoint? Use the same `endpoint`, and `fallbackHosts` if set, on the server. |
 | Composer refuses to resolve because of security advisories (EOL Laravel) | The user decides whether to run that one command with `COMPOSER_NO_SECURITY_BLOCKING=1`. Never persist `audit.block-insecure: false`. |
 
 Done when: no trigger fired and you said so, or every triggered question has an answer.
@@ -85,9 +85,9 @@ Done when: each line of the server checklist at the end of server.md is "done" o
 
 ### 5. Client
 
-Follow [references/client.md](references/client.md): packages (plus the React, Vue or Svelte adapter when the app uses one), Echo init, env variables, then the API changes in app code. Ask nothing here that step 3 did not trigger.
+Follow [references/client.md](references/client.md): packages (plus the React, Vue or Svelte adapter when the app uses one), Echo init, env variables, then the API changes in app code. Ask nothing here that step 3 did not trigger, except the orphan `echo.js` of the Svelte kit (default: leave it and report). Inertia 3 apps also need the socket-id step in client.md.
 
-Done when: the client grep set in client.md returns only leftovers the user chose to keep, each listed in the report.
+Done when: the client grep set in [detection.md](references/detection.md#client-stack) returns only leftovers the user chose to keep, each listed in the report.
 
 ### 6. Ecosystem and direct usage
 

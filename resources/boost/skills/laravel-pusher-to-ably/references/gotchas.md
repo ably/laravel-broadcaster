@@ -23,7 +23,7 @@ Event names are identical (FQCN or `broadcastAs()`); the payload is the same; `s
 
 ## Whispers and capabilities
 
-No dashboard toggle exists on Ably; the token capability decides. Private and presence channels get `*` by default. A callback returning `['ably-capability' => ['subscribe', 'history']]` forbids whispers (`publish` is needed on private, `presence` on presence). Public channels are subscribe-only, so a whisper on `Echo.channel()` fails; report such code. Ask about per-user capabilities only when the app asked for restricted whispers.
+No dashboard toggle exists on Ably; the token capability decides. Private and presence channels get `*` by default. A callback returning `['ably-capability' => ['subscribe', 'history']]` forbids whispers (whispers need `publish` on both private and presence channels; a presence channel also needs `presence` to enter and `subscribe` to receive). Public channels are subscribe-only, so a whisper on `Echo.channel()` fails; report such code. Ask about per-user capabilities only when the app asked for restricted whispers.
 
 ## Presence and client ids
 
@@ -43,9 +43,9 @@ The Pusher socket id (`123456.7890123`) becomes an opaque base64url value that e
 
 ## Billing, guests and error codes
 
-Ask about the billing model only when public channels or logged-out pages exist. On accounts billed by monthly active users (MAU), every connection needs a clientId, and with 2.x each guest gets one and counts as one MAU; on accounts billed by connections nothing changes. Logging out without a page reload needs the app to call `window.Echo.connect()` after the logout request completes ([login and logout notes](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#setup)); see [Guest client ids](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#guest-client-ids).
+Ask about the billing model only when public channels or logged-out pages exist. On accounts billed by monthly active users (MAU), every connection needs a clientId, and with 2.x each guest gets one and counts as one MAU; on accounts billed by connections nothing changes. Logging out without a page reload needs the app to call `window.Echo.connect()` after the logout request completes, with `token`, `bearerToken` and any `Authorization` header in `auth.headers` cleared first and never while channel hooks are mounted ([login and logout notes](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#setup)); see [Guest client ids](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#guest-client-ids).
 
-Error codes for "no clientId on a MAU account" differ between the released docs: the broadcaster docs say 40161, while Echo's docs say 40169 and define 40161 as "a channel with the Identified rule refused a client without a client ID". Quote the code Ably returned in the user's console, and treat the missing-clientId case as one symptom: the token did not come from `ably/laravel-broadcaster` 2.x (for example a custom `requestTokenFn` endpoint). 40167 (server token without the signed server claim) and 40168 (SDK version not compatible with MAU pricing, for example a plain `ably` package) point at a hand-built client; use `@ably/laravel-echo` and `Server::createHttpClient`. 40102 (clientId mismatch) appears with mixed 1.x and 2.x versions, or briefly during a login or user switch.
+Per Ably's error registry (ably-common `errors.json`), 40169 means MAU pricing requires a client ID for end-user devices (a connection with no clientId), and 40161 means a channel with the "Identified" rule refused a client without a clientId. Echo 2.0.0's docs and console hints follow this; the broadcaster v2.0.0 UPDATING.md still says 40161 for the MAU case (stale, being fixed separately). Quote the code Ably returned in the user's console, and treat the missing-clientId case as one symptom: the token did not come from `ably/laravel-broadcaster` 2.x (for example a custom `requestTokenFn` endpoint). 40167 (server token without the signed server claim) and 40168 (SDK version not compatible with MAU pricing, for example a plain `ably` package) point at a hand-built client; use `@ably/laravel-echo` and `Server::createHttpClient`. 40102 (clientId mismatch) appears with mixed 1.x and 2.x versions, or briefly during a login or user switch.
 
 ## CSP and network
 
@@ -61,7 +61,7 @@ Composer 2 refuses to resolve some end-of-life Laravel lines (10, 11) because of
 Say "unverified" and ask or flag; never assert these.
 
 - Filament with `@ably/laravel-echo` (the `window.EchoFactory` override and script order), and any Filament recipe.
-- Livewire end to end, including `Echo.leave()` cleanup, `echo-notification:` and presence events.
+- Livewire end to end, including that it sends `X-Socket-ID` from `window.Echo.socketId()`, `Echo.leave()` cleanup, `echo-notification:` and presence events.
 - Nova's Echo usage and notification transport.
 - Pulse's failure mode when `laravel/reverb` is removed but its recorder entries stay.
 - Browser CSP host list, and any Ably message-size or rate numbers.
@@ -73,4 +73,4 @@ Say "unverified" and ask or flag; never assert these.
 - The adapter SSR, Nuxt and Inertia 3 notes, the raw `connector.ably.connection.on` timing and the 40102 suppression: read from docs and code, not run.
 - Per-user presence semantics (presence is per connection; an upstream issue is open).
 - `tinker --execute` on very old `laravel/tinker`.
-- Which error code Ably returns for "no clientId on a MAU account" (Echo's docs say 40169, the broadcaster docs 40161; see above).
+- The TypeScript claim about `Echo<'reverb'>` on a `Window` type (not compiled), and Ably's log verbosity numbers for `logLevel`.

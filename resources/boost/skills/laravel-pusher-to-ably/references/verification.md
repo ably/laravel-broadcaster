@@ -51,7 +51,7 @@ The user runs this; it needs real keys the skill never handles. Put the list in 
 1. Open a page that creates Echo, DevTools Network, filter WS: a WebSocket to the Ably realtime host (default `main.realtime.ably.net`; a custom `endpoint` changes it), and none to `ws-*.pusher.com`, `realtime-pusher.ably.io` or a Reverb host.
 2. `POST /broadcasting/auth` without `channel_name` (connection token) returns 200 with `{"token": ...}`; private and presence subscriptions trigger further POSTs with `channel_name`.
 3. In the console: `window.Echo.connectionStatus()` is `"connected"`, `window.Echo.socketId()` is non-empty, `window.Echo.connector.ably.connection.state === 'connected'`, and no `@ably/laravel-echo:` hint is logged.
-4. Receive an event: `Echo.channel('test').listen('.ping', console.log)` (or the app's own channel), then `broadcast(...)` from tinker or the app (a queue worker must run for queued events). Check `toOthers()`: the sending tab does not receive.
+4. Receive an event: `Echo.channel('test').listen('.ping', console.log)` (or the app's own channel), then `broadcast(...)` from tinker or the app (a queue worker must run for queued events). Check `toOthers()`: the sending tab does not receive, and in DevTools Network the app POST that broadcasts carries an `X-Socket-Id` header (not `undefined`, not missing). Inertia 3 apps need the `socketId.resolveUsing` line ([client.md](client.md#app-code-changes)).
 5. Log in; private auth returns 200; `Echo.join(...).here(cb)` lists members; a notification (`.notification()`) arrives; a whisper arrives on a private or presence channel.
 6. Livewire or Filament users trigger one `echo:` event or one broadcast notification.
 7. Reload after login and logout: no console errors.

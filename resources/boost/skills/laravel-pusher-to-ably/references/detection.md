@@ -64,7 +64,7 @@ Strongest evidence first; each hit is quoted in the report.
 1. Tinker class check prints `Ably\LaravelBroadcaster\AblyBroadcaster` ([server.md](server.md#driver-check)).
 2. `composer.lock` lists `ably/laravel-broadcaster`, and the app's `extra.laravel.dont-discover` names neither it nor `*`.
 3. `.env.example` and config show the Ably connection and `ABLY_KEY`.
-4. JS imports `@ably/laravel-echo` (or an `@ably/laravel-echo-*` adapter), with no `pusher-js`, `window.Pusher` or Pusher-only options left.
+4. JS imports `@ably/laravel-echo` `^2` (or an `@ably/laravel-echo-*` adapter), with no `pusher-js`, `window.Pusher` or Pusher-only options left. An `@ably/laravel-echo` 1.x import is a client upgrade, not a migration: see [1.x to 2.0.0](https://github.com/ably-forks/laravel-echo/blob/ably-echo-2.0.0/UPDATING.md#1x--200); it is blocked until the broadcaster is on 2.x.
 
 A `composer show` that reports `ably/laravel-broadcaster` 1.x is an upgrade, not a migration: verdict `blocked`, pointing to [Upgrading to 2.0](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#upgrading-to-20).
 
@@ -76,6 +76,8 @@ All four hold: verdict `already migrated`, run only [verification.md](verificati
 rg -n -e "from ['\"]laravel-echo['\"]" -e "require\(['\"]laravel-echo['\"]\)" -e "new Echo\(" -e "window\.Echo\s*=" -e "window\.Pusher\s*=" -e "from ['\"]pusher-js['\"]" -e "@laravel/echo-(react|vue|svelte)" -e "configureEcho\(" -e "VITE_(PUSHER|REVERB|ABLY|SOKETI)_" -e "MIX_PUSHER_" -e "realtime-pusher\.ably\.io" -e "ws-[a-z0-9]+\.pusher\.com" -e "broadcaster:\s*['\"](pusher|reverb|ably)['\"]" resources app routes tests cypress playwright e2e package.json vite.config.* src frontend
 ```
 
+`VITE_ABLY_ENDPOINT` is an allowed leftover; every other `VITE_ABLY_*` hit is a built-in-driver leftover. Check the installed `@ably/laravel-echo` version (`npm ls @ably/laravel-echo`) and the framework against the adapter peer ranges in [server.md](server.md#facts-that-change); flag an unsupported framework version and do not migrate it silently.
+
 Echo is sometimes built in `resources/js/lib/echo.ts`, a Vue plugin, Inertia `setup()` or a React context. Grep `new Echo(`; do not assume `bootstrap.js`. Also check `package.json` for `laravel-echo`, `pusher-js`, `@laravel/echo-*`, `ably`; Blade layouts for CDN use (`rg -n "cdn.*(laravel-echo|pusher)|echo\.iife|pusher\.min\.js|window\.Echo" resources/views public`); import sites of `echo.js` (`rg -n "import ['\"]\./echo['\"]" resources`); `env.d.ts` typings; tests that mock `laravel-echo`; CSP config (`rg -n "Content-Security-Policy|connect-src|spatie/laravel-csp" config app bootstrap routes`).
 
 | Signature | Source |
@@ -86,7 +88,8 @@ Echo is sometimes built in `resources/js/lib/echo.ts`, a Vue plugin, Inertia `se
 | `broadcaster: 'pusher'` with `wsHost: 'realtime-pusher.ably.io'` or `VITE_ABLY_PUBLIC_KEY`; or `broadcaster: 'ably'` together with `pusher-js` | Built-in Ably driver (Pusher protocol); rewrite, do not keep |
 | `configureEcho({...})` from `@laravel/echo-*` | Upstream framework helpers (Laravel 12 and 13 `--ably` installs have `broadcaster: 'ably'` here, also Pusher-protocol) |
 | `<script>` tags for `echo.iife.js` and `pusher.min.js` | CDN |
-| `@ably/laravel-echo` import, no `pusher-js` | Already migrated client |
+| `@ably/laravel-echo` `^2` import, no `pusher-js` | Already migrated client |
+| `@ably/laravel-echo` 1.x import | Client upgrade, blocked until the broadcaster is on 2.x |
 | Livewire attributes `echo:`, `echo-private:`, `echo-presence:`, `echo-notification:` | Livewire consumes `window.Echo` |
 
 ## Direct usage greps
