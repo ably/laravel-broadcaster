@@ -58,7 +58,7 @@ Done when: every table row holds a value with evidence, and the verdict is one o
 
 ### 3. Decide
 
-Compare the detection table with the triggers below. When none fired, say "no decisions needed" and ask nothing. Otherwise send one message with every triggered question, each with your recommended default, and record the answers. The standard swap set always goes out as one confirmation, so a single yes covers it: removing `laravel-echo`, `@laravel/echo-*` and `pusher-js` (when unused), plus the `.env.example` lines listed in [cleanup.md](references/cleanup.md#env-and-config). When a batch goes out anyway, add the undetectable questions: mobile or other non-Echo clients on the same channels, Pusher webhooks pointed at the app, and whether a custom endpoint is needed (custom domain, dedicated cluster or `nonprod:sandbox`; default: none).
+Compare the detection table with the triggers below. When none fired, say "no decisions needed" and ask nothing. Otherwise send one message with every triggered question, each with your recommended default, and record the answers. The standard package swap always goes out as one confirmation, so a single yes covers it: removing `laravel-echo`, `@laravel/echo-*` and `pusher-js` (when unused). Old env keys stay until the cleanup gate, so a rollback still works. When a batch goes out anyway, add the undetectable questions: mobile or other non-Echo clients on the same channels, Pusher webhooks pointed at the app, and whether a custom endpoint is needed (custom domain, dedicated cluster or `nonprod:sandbox`; default: none).
 
 | Trigger found | Question |
 | --- | --- |

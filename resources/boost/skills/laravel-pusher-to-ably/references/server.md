@@ -57,7 +57,7 @@ Done when: the gate result is stated with the evidence for PHP, Laravel, Node an
 
 The package ships no config file and never calls `env()`; every option needs its `env()` line in the connection.
 
-- **Minimum: no change.** Laravel 8 to 10 skeletons already have an `ably` connection. On Laravel 11 and later the framework default supplies it when the app has no `config/broadcasting.php`. Create or publish the file only to add a package option.
+- **Minimum: no change.** laravel/laravel 8.4.3 and later skeletons (up to Laravel 10) already have an `ably` connection. On Laravel 11 and later the framework default supplies it when the app has no `config/broadcasting.php`. Create or publish the file only to add a package option.
 - **File without an `ably` connection** (laravel/laravel skeletons older than 8.4.3, apps upgraded from Laravel 6 or 7): add the block below, otherwise `Broadcast connection [ably] is not defined`.
 
   ```php
